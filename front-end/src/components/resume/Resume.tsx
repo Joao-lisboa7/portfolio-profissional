@@ -22,6 +22,12 @@ const ZOOM_MIN = 0.5;
 const ZOOM_MAX = 2;
 const ZOOM_PASSO = 0.25;
 
+// Nomes atuais dos arquivos em public/resumes
+const RESUME_FILES: Record<'pt' | 'en', string> = {
+  pt: 'Joao-Pedro-Lisboa-Augusto-de-Brito-CV.pdf',
+  en: 'João-Pedro-Lisboa-Resume.pdf',
+};
+
 interface ResumeProps { language?: 'pt' | 'en'; }
 const Curriculo = ({ language }: ResumeProps) => {
   const { t, i18n } = useTranslation();
@@ -33,7 +39,8 @@ const Curriculo = ({ language }: ResumeProps) => {
   const [erro, setErro] = useState(false);
 
   const lang = language ? (language === 'en' ? 'en' : 'pt') : (i18n.language === 'pt' ? 'pt' : 'en');
-  const fileUrl = `/resumes/cv-${lang}.pdf`;
+  const fileName = RESUME_FILES[lang];
+  const fileUrl = `/resumes/${encodeURIComponent(fileName)}`;
 
   // Trocou o idioma: outro PDF, que ainda não carregou nem deu erro
   const [arquivoAtual, setArquivoAtual] = useState(fileUrl);
@@ -109,7 +116,7 @@ const Curriculo = ({ language }: ResumeProps) => {
         </div>
 
         <div className="cv-acoes">
-          <a className="cv-botao principal" href={fileUrl} download={t("resume.file")}>
+          <a className="cv-botao principal" href={fileUrl} download={fileName}>
             <FiDownload aria-hidden="true" />
             {t("resume.download")}
           </a>
