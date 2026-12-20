@@ -27,7 +27,7 @@ const Navbar: React.FC<NavbarProps> = ({ title = 'Untitled', showBackButton = tr
   };
 
   return (
-    <nav className="site-navbar w-full flex items-center justify-between px-6 py-3 bg-transparent text-white border-b border-white/5 relative z-50">
+    <nav className="site-navbar w-full flex items-center justify-between px-6 py-3 bg-transparent text-white border-b border-white/5 fixed top-0 left-0 z-50">
       {/* Left side: Back Button & Page Title */}
       <div className="flex items-center gap-3">
         {showBackButton && (
