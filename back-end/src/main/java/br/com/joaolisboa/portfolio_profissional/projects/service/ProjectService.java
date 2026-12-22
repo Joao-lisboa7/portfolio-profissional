@@ -22,7 +22,7 @@ public class ProjectService {
   }
 
   public Project findById(Long id) {
-    return repository.findById(id).orElseThrow(() -> new RuntimeException("Project not found"));
+    return repository.findById(id).orElseThrow(ProjectNotFoundException::new);
   }
 
   public Project create(ProjectRequest request) {
