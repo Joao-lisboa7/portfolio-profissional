@@ -28,7 +28,7 @@ export function ProjectCard({ project }: { project: Project }) {
           <div className="project-card__placeholder" />
         )}
         <span className="project-card__status">{t(`projects.status.${project.status}`)}</span>
-        <h2 className="project-card__title">{title}</h2>
+        <h3 className="project-card__title">{title}</h3>
       </div>
 
       <div className="project-card__body">

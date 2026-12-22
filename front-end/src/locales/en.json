@@ -166,6 +166,19 @@
       "DATA_AI": "Data & AI"
     },
     "count_one": "{{count}} project",
-    "count_other": "{{count}} projects"
+    "count_other": "{{count}} projects",
+    "hero": {
+      "overline": "Portfolio // Selected projects",
+      "description": "Systems I designed and built end to end: APIs, interfaces and integrations, from the database to the screen.",
+      "explore": "View projects",
+      "panelTitle": "This portfolio's stack",
+      "panelNote": "This page is served by this system."
+    },
+    "cta": {
+      "title": "Want to know more?",
+      "text": "I can walk you through how each project was designed and built.",
+      "contact": "Get in touch",
+      "experience": "View experience"
+    }
   }
 }

@@ -1,0 +1,47 @@
+.projects-cta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: min(100% - 3rem, 70rem);
+  margin: clamp(5rem, 14vw, 13rem) auto 8rem;
+  padding: 6rem 1.5rem;
+  border: 1px solid rgba(180, 112, 50, 0.2);
+  background:
+    radial-gradient(ellipse at 100% 0%, rgba(127, 29, 29, 0.18), transparent 50%),
+    radial-gradient(ellipse at 0% 100%, rgba(120, 53, 15, 0.14), transparent 50%);
+  text-align: center;
+}
+
+.projects-cta__icon {
+  color: #8b6a3e;
+}
+
+.projects-cta__title {
+  margin: 1.5rem 0 1rem;
+  color: #f4f4f5;
+  font-family: var(--font-title);
+  font-size: clamp(1.5rem, 4vw, 2.25rem);
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.projects-cta__text {
+  max-width: 41rem;
+  margin: 0 0 2.5rem;
+  color: #a1a1aa;
+  font-size: 1.05rem;
+  line-height: 1.6;
+}
+
+.projects-cta__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1.5rem;
+  width: 100%;
+}
+
+.projects-cta__actions .projects-button {
+  flex: 0 1 19.5rem;
+  min-height: 4rem;
+}

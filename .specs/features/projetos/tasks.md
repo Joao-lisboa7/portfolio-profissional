@@ -22,7 +22,7 @@ O lint fica fora do `Build` porque já está vermelho (STATE.md `## Testing`); c
   Where: `components/projects/ProjectCard.tsx`; captura `.specs/features/projetos/captures/projects.png`
 - [x] **S7** Erro, nova tentativa, lista vazia e troca de idioma - PRJ-22..25
 - [x] **S8** Filtro por categoria com contagem - PRJ-19, PRJ-20, PRJ-30, PRJ-31
-- [ ] **S9** Hero, CTA final e composição da página - PRJ-15, PRJ-16, PRJ-26, PRJ-29
+- [x] **S9** Hero, CTA final e composição da página - PRJ-15, PRJ-16, PRJ-26, PRJ-29
   Where: `components/projects/ProjectsHero.tsx`, `ProjectsCallToAction.tsx`, `projects.css`; captura `.specs/features/projetos/captures/projects.png`
 
 ## Checks
@@ -37,4 +37,7 @@ Proof: browser captures/projects-mobile.running.png
 
 **Settled mid-build:** correção do import em `home.tsx` (autorizada) e PostgreSQL em Docker (recusado) - user: "Faça as correções do 1 mas não implemente 2"
 **Dispatched:** none
-**Walked:** none
+**Walked:** com o back-end em H2 (`cd back-end && ./mvnw spring-boot:test-run -Dspring-boot.run.main-class=br.com.joaolisboa.portfolio_profissional.PortfolioProfissionalApplication`), o front em `npm run dev` e seis projetos criados por POST; nenhum estado exige login.
+- API: os seis POST responderam 200 e a lista voltou do ano mais novo para o mais antigo.
+- Ver os projetos: home, entrada "Projects", abriu `/projects` com hero, filtro, seis cards e CTA; "View projects" rolou até o filtro; "POR" trocou títulos, textos e contagem; os dois botões do CTA estavam desabilitados. A 375px, uma coluna e sem rolagem horizontal.
+- Filtrar: "Data & AI" deixou dois cards e "2 projects"; "Todos" devolveu os seis.

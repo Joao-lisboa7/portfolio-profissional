@@ -110,7 +110,7 @@ describe('projects page', () => {
   });
 
   describe('category filter', () => {
-    const cards = () => screen.queryAllByRole('article').map((card) => card.querySelector('h2')?.textContent);
+    const cards = () => screen.queryAllByRole('article').map((card) => card.querySelector('h3')?.textContent);
     const options = () =>
       within(screen.getByRole('group', { name: 'Filter by category' }))
         .getAllByRole('button')
@@ -158,6 +158,56 @@ describe('projects page', () => {
       await userEvent.click(screen.getByRole('button', { name: 'Full-stack' }));
       expect(screen.getByText('1 project')).toBeInTheDocument();
     });
+  });
+
+  it('PRJ-15 shows hero, filter bar, cards and final call in that order', async () => {
+    apiReturns(aProject());
+    await open('/projects');
+    const card = await screen.findByRole('article');
+    const sections = [
+      screen.getByRole('heading', { level: 2, name: 'Projects' }),
+      screen.getByRole('group', { name: 'Filter by category' }),
+      card,
+      screen.getByRole('heading', { name: 'Want to know more?' }),
+    ];
+    for (let i = 1; i < sections.length; i += 1) {
+      const position = sections[i - 1].compareDocumentPosition(sections[i]);
+      expect(position & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    }
+  });
+
+  it('PRJ-16 scrolls to the filter bar and cards from the hero button', async () => {
+    const scrolledTo: Element[] = [];
+    Element.prototype.scrollIntoView = function (this: Element) {
+      scrolledTo.push(this);
+    };
+    apiReturns(aProject());
+    await open('/projects');
+    const card = await screen.findByRole('article');
+    await userEvent.click(screen.getByRole('button', { name: 'View projects' }));
+    expect(scrolledTo).toHaveLength(1);
+    expect(scrolledTo[0]).toContainElement(screen.getByRole('group', { name: 'Filter by category' }));
+    expect(scrolledTo[0]).toContainElement(card);
+    expect(scrolledTo[0]).not.toContainElement(screen.getByRole('button', { name: 'View projects' }));
+  });
+
+  it('PRJ-26 shows the two final buttons disabled and without a destination', async () => {
+    apiReturns(aProject());
+    await open('/projects');
+    await userEvent.click(await screen.findByRole('button', { name: 'POR' }));
+    for (const name of ['Entrar em contato', 'Ver experiências']) {
+      expect(screen.getByRole('button', { name })).toBeDisabled();
+      expect(screen.queryByRole('link', { name })).not.toBeInTheDocument();
+    }
+  });
+
+  it('PRJ-29 lays the cards in one column, two from 640px and three from 1024px', async () => {
+    apiReturns(aProject());
+    await open('/projects');
+    // Tailwind: sm = 640px, lg = 1024px. The picture at 375px proves the layout itself.
+    expect((await screen.findByRole('article')).parentElement).toHaveClass(
+      'grid-cols-1', 'sm:grid-cols-2', 'lg:grid-cols-3',
+    );
   });
 
   it('PRJ-32 the Project type declares the fields the API returns', () => {

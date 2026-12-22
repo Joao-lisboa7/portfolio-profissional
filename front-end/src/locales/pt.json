@@ -166,6 +166,19 @@
       "DATA_AI": "Dados & IA"
     },
     "count_one": "{{count}} projeto",
-    "count_other": "{{count}} projetos"
+    "count_other": "{{count}} projetos",
+    "hero": {
+      "overline": "Portfólio // Projetos selecionados",
+      "description": "Sistemas que projetei e construí de ponta a ponta: APIs, interfaces e integrações, do banco de dados à tela.",
+      "explore": "Ver projetos",
+      "panelTitle": "Stack deste portfólio",
+      "panelNote": "Esta página é servida por esse sistema."
+    },
+    "cta": {
+      "title": "Quer saber mais?",
+      "text": "Posso contar em detalhe como cada projeto foi pensado e construído.",
+      "contact": "Entrar em contato",
+      "experience": "Ver experiências"
+    }
   }
 }

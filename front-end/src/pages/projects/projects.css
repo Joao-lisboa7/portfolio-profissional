@@ -18,11 +18,15 @@
   border-bottom: 1px solid rgba(180, 112, 50, 0.2);
 }
 
-/* A navbar é fixa e fica sobre o topo da página. */
+/* A navbar é fixa: sem esta margem ela cobriria o filtro ao rolar até aqui. */
+.projects-page__list {
+  scroll-margin-top: 4.25rem;
+}
+
 .projects-page__content {
   width: min(100% - 3rem, 70rem);
   margin: 0 auto;
-  padding: 6rem 0 8rem;
+  padding: 5rem 0 0;
 }
 
 .projects-page__message {
@@ -60,7 +64,41 @@
   color: #fbbf24;
 }
 
-.projects-grid {
-  display: grid;
-  gap: 2.5rem;
+.projects-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.25rem;
+  min-height: 3.5rem;
+  padding: 0 2.5rem;
+  border: 1px solid transparent;
+  font-family: var(--font-title);
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  transition: background-color 180ms ease;
+}
+
+.projects-button--primary {
+  background: #991b1b;
+  color: #fff;
+}
+
+.projects-button--primary:hover:enabled {
+  background: #b91c1c;
+}
+
+.projects-button--outline {
+  border-color: rgba(255, 255, 255, 0.25);
+  color: #a1a1aa;
+}
+
+.projects-button:focus-visible {
+  outline: 2px solid #d4a05c;
+  outline-offset: 3px;
+}
+
+.projects-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
 }
