@@ -55,6 +55,60 @@ describe('projects page', () => {
     expect(screen.queryByText('Loading projects...')).not.toBeInTheDocument();
   });
 
+  it.each([
+    ['answers 500', () => new HttpResponse(null, { status: 500 })],
+    ['cannot be reached', () => HttpResponse.error()],
+  ])('PRJ-22 shows the error, never an empty list, when the API %s', async (_, resolver) => {
+    server.use(http.get(PROJECTS_URL, resolver));
+    await open('/projects');
+    expect(await screen.findByText('Could not load the projects.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
+    expect(screen.queryByText('No projects published yet.')).not.toBeInTheDocument();
+    expect(screen.queryByText(/\d+ projects?/)).not.toBeInTheDocument();
+    expect(screen.queryByText('Loading projects...')).not.toBeInTheDocument();
+  });
+
+  it('PRJ-23 requests the projects again and shows the cards', async () => {
+    server.use(http.get(PROJECTS_URL, () => new HttpResponse(null, { status: 500 })));
+    await open('/projects');
+    const retry = await screen.findByRole('button', { name: 'Try again' });
+    apiReturns(aProject());
+    await userEvent.click(retry);
+    expect(await screen.findByRole('heading', { name: 'Telemetry Dashboard' })).toBeInTheDocument();
+    expect(screen.queryByText('Could not load the projects.')).not.toBeInTheDocument();
+  });
+
+  it('PRJ-24 says that nothing is published yet, without a filter bar', async () => {
+    apiReturns();
+    await open('/projects');
+    expect(await screen.findByText('No projects published yet.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'All' })).not.toBeInTheDocument();
+    expect(screen.queryByText(/\d+ projects?/)).not.toBeInTheDocument();
+  });
+
+  it('PRJ-25 switches texts, titles and descriptions to the chosen language without a new request', async () => {
+    let requests = 0;
+    server.use(
+      http.get(PROJECTS_URL, () => {
+        requests += 1;
+        return HttpResponse.json([aProject()]);
+      }),
+    );
+    await open('/projects');
+    await screen.findByRole('heading', { name: 'Telemetry Dashboard' });
+
+    await userEvent.click(screen.getByRole('button', { name: 'POR' }));
+    expect(screen.getByRole('heading', { name: 'Painel de Telemetria' })).toBeInTheDocument();
+    expect(screen.getByText('Acompanha máquinas em campo.')).toBeInTheDocument();
+    expect(screen.getByText('Concluído')).toBeInTheDocument();
+    expect(screen.queryByText('Tracks machines in the field.')).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'ENG' }));
+    expect(screen.getByRole('heading', { name: 'Telemetry Dashboard' })).toBeInTheDocument();
+    expect(screen.getByText('Tracks machines in the field.')).toBeInTheDocument();
+    expect(requests).toBe(1);
+  });
+
   it('PRJ-32 the Project type declares the fields the API returns', () => {
     expectTypeOf<Project>().toEqualTypeOf<{
       id: number;

@@ -153,6 +153,9 @@
       "ARCHIVED": "Archived"
     },
     "repository": "Repository: {{title}}",
-    "demo": "Live site: {{title}}"
+    "demo": "Live site: {{title}}",
+    "error": "Could not load the projects.",
+    "retry": "Try again",
+    "empty": "No projects published yet."
   }
 }

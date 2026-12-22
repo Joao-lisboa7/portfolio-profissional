@@ -153,6 +153,9 @@
       "ARCHIVED": "Arquivado"
     },
     "repository": "Repositório: {{title}}",
-    "demo": "Site publicado: {{title}}"
+    "demo": "Site publicado: {{title}}",
+    "error": "Não foi possível carregar os projetos.",
+    "retry": "Tentar novamente",
+    "empty": "Nenhum projeto publicado ainda."
   }
 }
