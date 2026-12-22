@@ -50,6 +50,62 @@
 - **Date**: 2026-12-22
 - **Status**: active
 
+### AD-007
+- **Decision**: A entrega de projetos não espera a base do `orq-uxui`: a tela usa o design atual do site, e a melhoria de UX/UI roda depois de todas as features.
+- **Reason**: Pergunta: "A base do orq-uxui ainda não está na main, e esta entrega depende dela. Como sigo?" User: "Crie a tela de projetos baseado no desing atual do sistema, farei uma melhoria usando o orquestrador de UI/UX ao final da implementação de todas as features".
+- **Trade-off**: O `orq-uxui` precisará trocar os estilos e o `fetch` da página pelos tokens e pelo `apiClient`. Substitui, na prática, a ordem de ondas do ROADMAP.
+- **Scope**: projetos, uxui; afeta a ordem de contatos e estatisticas
+- **Date**: 2026-12-22
+- **Status**: active (AD-007)
+
+### AD-008
+- **Decision**: A página de projetos segue a composição de `projects.png` com a navbar, as fontes, as cores e os botões atuais do site.
+- **Reason**: Pergunta: como combinar "design atual do sistema" com o protótipo à risca? User: "Composição do protótipo (Recomendado)".
+- **Trade-off**: A comparação com a captura julga seções, ordem e layout, não fonte nem cor.
+- **Scope**: projetos
+- **Date**: 2026-12-22
+- **Status**: active (AD-008)
+
+### AD-009
+- **Decision**: A página de projetos usa a Navbar atual e não tem rodapé.
+- **Reason**: Pergunta: o que fazer com o cabeçalho e o rodapé de métricas fictícias do protótipo? User: "Navbar atual, sem rodapé (Recomendado)".
+- **Trade-off**: Dois blocos do protótipo ficam de fora.
+- **Scope**: projetos
+- **Date**: 2026-12-22
+- **Status**: active (AD-009)
+
+### AD-010
+- **Decision**: O hero de projetos mantém o layout do protótipo com textos reais; `SYST_SECURE_AUTH` sai.
+- **Reason**: Pergunta: que conteúdo usar no hero? User: "Layout igual, texto real (Recomendado)".
+- **Trade-off**: Perde o tom temático do protótipo.
+- **Scope**: projetos
+- **Date**: 2026-12-22
+- **Status**: active (AD-010)
+
+### AD-011
+- **Decision**: O CTA final de projetos mostra os dois botões desabilitados e sem destino.
+- **Reason**: Pergunta: para onde os botões levam? User: "Não coloque nada neles ainda". Pergunta: o que o visitante vê por enquanto? User: "Botões visíveis e desabilitados (Recomendado)".
+- **Trade-off**: O bloco não leva a lugar nenhum até o usuário definir os links.
+- **Scope**: projetos, contatos
+- **Date**: 2026-12-22
+- **Status**: active (AD-011)
+
+### AD-012
+- **Decision**: Projetos têm categoria (Full-stack, Back-end, Front-end, Dados & IA) e status (Em desenvolvimento, Concluído, Arquivado) em listas fixas. O status aparece só no selo da imagem, e o card não tem REF.
+- **Reason**: Pergunta: quais categorias? User: "Full-stack, Back, Front, Dados/IA (Recomendado)". Pergunta: quais status? User: "3 status, um só selo (Recomendado)". Pergunta: o que o REF representa? User: "Remover".
+- **Trade-off**: Categoria ou status novo exige mudança de código.
+- **Scope**: projetos, auth (painel admin)
+- **Date**: 2026-12-22
+- **Status**: active (AD-012)
+
+### AD-013
+- **Decision**: Os testes de back-end com banco usam H2 em memória no modo PostgreSQL, configurado em `back-end/src/test/resources/application.properties`, que substitui o `application.properties` de produção no classpath de teste.
+- **Reason**: Cumpre a AD-006 sem Docker e sem profile: nenhum `@SpringBootTest` alcança o Supabase, mesmo que alguém esqueça uma anotação.
+- **Trade-off**: H2 não é PostgreSQL; o que só o PostgreSQL faz não é provado pela suíte. Chave nova em `application.properties` de produção precisa de um valor de teste no arquivo de teste.
+- **Scope**: back-end.
+- **Date**: 2026-12-22
+- **Status**: active (AD-013)
+
 ## Testing
 
 - **Front-end (testes)**: `cd front-end && npx vitest run --reporter=verbose`. Cada teste é nomeado pelo ID do requisito: `it('PROJ-03 filters cards by category', ...)`. O reporter `verbose` imprime cada nome.
