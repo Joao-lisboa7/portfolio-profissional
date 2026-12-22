@@ -1,7 +1,8 @@
 # Projetos Tasks
 
-**Slice gate**: `cd back-end && ./mvnw test -Dtest='Project*Test' -Dsurefire.failIfNoSpecifiedTests=false; cd ../front-end && npx vitest run --reporter=verbose`
-**Run back**: `cd back-end && ./mvnw test -Dtest='Project*Test' -Dsurefire.failIfNoSpecifiedTests=false`
+**Approved**: 2026-12-22 - user: "Aprovo as 9 slices"
+**Slice gate**: `cd back-end && rm -rf target/surefire-reports && ./mvnw -q test -Dtest='Project*Test' -Dsurefire.failIfNoSpecifiedTests=false && grep -oh 'testcase name="PRJ[^"]*' target/surefire-reports/*.xml && cd ../front-end && npx vitest run --reporter=verbose`
+**Run back**: `cd back-end && rm -rf target/surefire-reports && ./mvnw -q test -Dtest='Project*Test' -Dsurefire.failIfNoSpecifiedTests=false && grep -oh 'testcase name="PRJ[^"]*' target/surefire-reports/*.xml`
 **Run front**: `cd front-end && npx vitest run --reporter=verbose`
 **Build**: `(cd front-end && npm run build); (cd front-end && npx vitest run); (cd back-end && ./mvnw -q test -Dtest='!PortfolioProfissionalApplicationTests' -Dsurefire.failIfNoSpecifiedTests=false)`
 
@@ -9,7 +10,7 @@ O lint fica fora do `Build` porque já está vermelho (STATE.md `## Testing`); c
 
 ## Slices
 
-- [ ] **S1** O boot não grava mais no banco, e os testes usam H2 - PRJ-01
+- [x] **S1** O boot não grava mais no banco, e os testes usam H2 - PRJ-01
   Where: `PortfolioProfissionalApplication.java`, `back-end/pom.xml`, `back-end/src/test/resources/application.properties`
 - [ ] **S2** Modelo novo, script de migração e leitura - PRJ-02..05
   Where: `back-end/.../projects/**`, `back-end/db/2026-12-22-projects.sql`
