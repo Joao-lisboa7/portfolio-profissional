@@ -12,7 +12,7 @@ O lint fica fora do `Build` porque já está vermelho (STATE.md `## Testing`); c
 
 - [x] **S1** O boot não grava mais no banco, e os testes usam H2 - PRJ-01
   Where: `PortfolioProfissionalApplication.java`, `back-end/pom.xml`, `back-end/src/test/resources/application.properties`
-- [ ] **S2** Modelo novo, script de migração e leitura - PRJ-02..05
+- [x] **S2** Modelo novo, script de migração e leitura - PRJ-02..05
   Where: `back-end/.../projects/**`, `back-end/db/2026-12-22-projects.sql`
 - [ ] **S3** Criar e editar sem tocar em outro projeto, com 404 - PRJ-06..09
 - [ ] **S4** Validação do cadastro - PRJ-10..12

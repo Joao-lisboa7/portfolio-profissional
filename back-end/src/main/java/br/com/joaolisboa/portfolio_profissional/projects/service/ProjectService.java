@@ -3,7 +3,9 @@ package br.com.joaolisboa.portfolio_profissional.projects.service;
 import java.util.List;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+import br.com.joaolisboa.portfolio_profissional.projects.dto.ProjectRequest;
 import br.com.joaolisboa.portfolio_profissional.projects.model.Project;
 import br.com.joaolisboa.portfolio_profissional.projects.repository.ProjectRepository;
 
@@ -16,29 +18,34 @@ public class ProjectService {
   }
 
   public List<Project> findAll() {
-    return repository.findAll();
+    return repository.findAllByOrderByYearDescIdDesc();
   }
 
-  public Project save(Project project) {
-    return repository.save(project);
+  public Project findById(Long id) {
+    return repository.findById(id).orElseThrow(() -> new RuntimeException("Project not found"));
   }
 
-  public Project findById(Integer id) {
-    return repository.findById(id).orElseThrow(() ->
-      new RuntimeException("Experience not found")
-    );
+  public Project create(ProjectRequest request) {
+    return repository.save(copy(request, new Project()));
   }
 
-  public Project update(Integer id, Project updatedProject){
-    Project project = this.findById(id);
-    
-    project.setId(updatedProject.getId());
-    project.setTitulo(updatedProject.getTitulo());
-    project.setTecnologias(updatedProject.getTecnologias());
-    project.setDescricao(updatedProject.getDescricao());
-
-    return repository.save(project);
-    
+  @Transactional
+  public Project update(Long id, ProjectRequest request) {
+    return repository.save(copy(request, findById(id)));
   }
-  
+
+  private static Project copy(ProjectRequest request, Project project) {
+    project.setTitlePt(request.titlePt());
+    project.setTitleEn(request.titleEn());
+    project.setDescriptionPt(request.descriptionPt());
+    project.setDescriptionEn(request.descriptionEn());
+    project.setTechnologies(request.technologies());
+    project.setCategory(request.category());
+    project.setStatus(request.status());
+    project.setYear(request.year());
+    project.setImageUrl(request.imageUrl());
+    project.setRepoUrl(request.repoUrl());
+    project.setDemoUrl(request.demoUrl());
+    return project;
+  }
 }
