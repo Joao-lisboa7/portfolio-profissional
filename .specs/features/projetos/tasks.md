@@ -41,3 +41,5 @@ Proof: browser captures/projects-mobile.running.png
 - API: os seis POST responderam 200 e a lista voltou do ano mais novo para o mais antigo.
 - Ver os projetos: home, entrada "Projects", abriu `/projects` com hero, filtro, seis cards e CTA; "View projects" rolou até o filtro; "POR" trocou títulos, textos e contagem; os dois botões do CTA estavam desabilitados. A 375px, uma coluna e sem rolagem horizontal.
 - Filtrar: "Data & AI" deixou dois cards e "2 projects"; "Todos" devolveu os seis.
+
+**Pictures:** o revisor julgou `projects.running.png` a 1440px. Depois do round 2, o autor refez a foto a 1488x3014, o tamanho do arquivo da captura, porque o gate exige esse tamanho; as posições medidas são as mesmas, menos a margem antes do CTA (6px).
