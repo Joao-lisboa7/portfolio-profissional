@@ -14,6 +14,10 @@
     #050505;
 }
 
+.projects-page__filter {
+  border-bottom: 1px solid rgba(180, 112, 50, 0.2);
+}
+
 /* A navbar é fixa e fica sobre o topo da página. */
 .projects-page__content {
   width: min(100% - 3rem, 70rem);

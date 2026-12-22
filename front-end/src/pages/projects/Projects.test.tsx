@@ -1,9 +1,9 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { delay, http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 import { RouterProvider } from 'react-router';
-import { afterAll, afterEach, beforeAll, describe, expect, expectTypeOf, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, expectTypeOf, it } from 'vitest';
 import { router } from '@/routes';
 import { aProject, PROJECTS_URL } from '@/test/projects';
 import type { Project } from '@/types/Project';
@@ -107,6 +107,57 @@ describe('projects page', () => {
     expect(screen.getByRole('heading', { name: 'Telemetry Dashboard' })).toBeInTheDocument();
     expect(screen.getByText('Tracks machines in the field.')).toBeInTheDocument();
     expect(requests).toBe(1);
+  });
+
+  describe('category filter', () => {
+    const cards = () => screen.queryAllByRole('article').map((card) => card.querySelector('h2')?.textContent);
+    const options = () =>
+      within(screen.getByRole('group', { name: 'Filter by category' }))
+        .getAllByRole('button')
+        .map((button) => button.textContent);
+
+    beforeEach(() =>
+      apiReturns(
+        aProject({ id: 4, titleEn: 'Classifier', category: 'DATA_AI' }),
+        aProject({ id: 3, titleEn: 'Orders API', category: 'BACKEND' }),
+        aProject({ id: 2, titleEn: 'Billing API', category: 'BACKEND' }),
+        aProject({ id: 1, titleEn: 'Portfolio', category: 'FULLSTACK' }),
+      ),
+    );
+
+    it('PRJ-19 lists All first and then only the categories in use, in the fixed order', async () => {
+      await open('/projects');
+      await screen.findByRole('heading', { name: 'Portfolio' });
+      expect(options()).toEqual(['All', 'Full-stack', 'Back-end', 'Data & AI']);
+      await userEvent.click(screen.getByRole('button', { name: 'POR' }));
+      expect(screen.getByRole('button', { name: 'Todos' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Dados & IA' })).toBeInTheDocument();
+    });
+
+    it('PRJ-20 shows only the chosen category and marks it as selected', async () => {
+      await open('/projects');
+      await userEvent.click(await screen.findByRole('button', { name: 'Back-end' }));
+      expect(cards()).toEqual(['Orders API', 'Billing API']);
+      expect(screen.getByRole('button', { name: 'Back-end' })).toHaveAttribute('aria-pressed', 'true');
+      expect(screen.getByRole('button', { name: 'All' })).toHaveAttribute('aria-pressed', 'false');
+    });
+
+    it('PRJ-30 shows every card again when All is chosen', async () => {
+      await open('/projects');
+      await userEvent.click(await screen.findByRole('button', { name: 'Back-end' }));
+      await userEvent.click(screen.getByRole('button', { name: 'All' }));
+      expect(cards()).toEqual(['Classifier', 'Orders API', 'Billing API', 'Portfolio']);
+      expect(screen.getByRole('button', { name: 'All' })).toHaveAttribute('aria-pressed', 'true');
+    });
+
+    it('PRJ-31 counts the cards visible under the current filter', async () => {
+      await open('/projects');
+      expect(await screen.findByText('4 projects')).toBeInTheDocument();
+      await userEvent.click(screen.getByRole('button', { name: 'Back-end' }));
+      expect(screen.getByText('2 projects')).toBeInTheDocument();
+      await userEvent.click(screen.getByRole('button', { name: 'Full-stack' }));
+      expect(screen.getByText('1 project')).toBeInTheDocument();
+    });
   });
 
   it('PRJ-32 the Project type declares the fields the API returns', () => {

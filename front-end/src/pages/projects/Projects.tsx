@@ -3,14 +3,19 @@ import { useTranslation } from 'react-i18next';
 import { RefreshCw } from 'lucide-react';
 import Navbar from '@/components/navbar/Navbar';
 import { ProjectCard } from '@/components/projects/ProjectCard';
+import { ProjectFilter, type CategoryOption } from '@/components/projects/ProjectFilter';
 import { getProjects } from '@/services/projectService';
-import type { Project } from '@/types/Project';
+import type { Project, ProjectCategory } from '@/types/Project';
 import './projects.css';
+
+// A ordem em que as categorias aparecem no filtro.
+const CATEGORIES: ProjectCategory[] = ['FULLSTACK', 'BACKEND', 'FRONTEND', 'DATA_AI'];
 
 export default function Projects() {
   const { t } = useTranslation();
   const [status, setStatus] = useState<'loading' | 'error' | 'ready'>('loading');
   const [projects, setProjects] = useState<Project[]>([]);
+  const [selected, setSelected] = useState<CategoryOption>('ALL');
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
@@ -34,10 +39,24 @@ export default function Projects() {
     setAttempt((current) => current + 1);
   };
 
+  const categories = CATEGORIES.filter((category) => projects.some((p) => p.category === category));
+  const visible = projects.filter((p) => selected === 'ALL' || p.category === selected);
+
   return (
     <div className="projects-page">
       <Navbar title={t('projects.navTitle')} />
       <div className="projects-page__backdrop" aria-hidden="true" />
+
+      {status === 'ready' && projects.length > 0 && (
+        <div className="projects-page__filter">
+          <ProjectFilter
+            categories={categories}
+            selected={selected}
+            count={visible.length}
+            onSelect={setSelected}
+          />
+        </div>
+      )}
 
       <div className="projects-page__content">
         {status === 'loading' && (
@@ -62,7 +81,7 @@ export default function Projects() {
 
         {status === 'ready' && projects.length > 0 && (
           <div className="projects-grid">
-            {projects.map((project) => (
+            {visible.map((project) => (
               <ProjectCard key={project.id} project={project} />
             ))}
           </div>

@@ -156,6 +156,16 @@
     "demo": "Site publicado: {{title}}",
     "error": "Não foi possível carregar os projetos.",
     "retry": "Tentar novamente",
-    "empty": "Nenhum projeto publicado ainda."
+    "empty": "Nenhum projeto publicado ainda.",
+    "filterLabel": "Filtrar por categoria",
+    "category": {
+      "ALL": "Todos",
+      "FULLSTACK": "Full-stack",
+      "BACKEND": "Back-end",
+      "FRONTEND": "Front-end",
+      "DATA_AI": "Dados & IA"
+    },
+    "count_one": "{{count}} projeto",
+    "count_other": "{{count}} projetos"
   }
 }

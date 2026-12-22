@@ -21,7 +21,7 @@ O lint fica fora do `Build` porque já está vermelho (STATE.md `## Testing`); c
 - [x] **S6** Card completo - PRJ-17, PRJ-18, PRJ-27, PRJ-28
   Where: `components/projects/ProjectCard.tsx`; captura `.specs/features/projetos/captures/projects.png`
 - [x] **S7** Erro, nova tentativa, lista vazia e troca de idioma - PRJ-22..25
-- [ ] **S8** Filtro por categoria com contagem - PRJ-19, PRJ-20, PRJ-30, PRJ-31
+- [x] **S8** Filtro por categoria com contagem - PRJ-19, PRJ-20, PRJ-30, PRJ-31
 - [ ] **S9** Hero, CTA final e composição da página - PRJ-15, PRJ-16, PRJ-26, PRJ-29
   Where: `components/projects/ProjectsHero.tsx`, `ProjectsCallToAction.tsx`, `projects.css`; captura `.specs/features/projetos/captures/projects.png`
 

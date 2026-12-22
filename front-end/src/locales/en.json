@@ -156,6 +156,16 @@
     "demo": "Live site: {{title}}",
     "error": "Could not load the projects.",
     "retry": "Try again",
-    "empty": "No projects published yet."
+    "empty": "No projects published yet.",
+    "filterLabel": "Filter by category",
+    "category": {
+      "ALL": "All",
+      "FULLSTACK": "Full-stack",
+      "BACKEND": "Back-end",
+      "FRONTEND": "Front-end",
+      "DATA_AI": "Data & AI"
+    },
+    "count_one": "{{count}} project",
+    "count_other": "{{count}} projects"
   }
 }
