@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { Box, ExternalLink, Scroll } from 'lucide-react';
 import { LuGithub } from 'react-icons/lu';
 import type { Project } from '@/types/Project';
+import { ProjectVideo } from './ProjectVideo';
+import { youtubeId, youtubeThumbnail } from './youtube';
 import './project-card.css';
 
 export function ProjectCard({ project }: { project: Project }) {
@@ -11,14 +13,16 @@ export function ProjectCard({ project }: { project: Project }) {
   const isPt = i18n.language === 'pt';
   const title = isPt ? project.titlePt : project.titleEn;
   const description = isPt ? project.descriptionPt : project.descriptionEn;
+  const videoId = project.videoUrl && youtubeId(project.videoUrl);
+  const cover = project.imageUrl ?? (videoId ? youtubeThumbnail(videoId) : null);
   const inDevelopment = project.status === 'IN_DEVELOPMENT';
 
   return (
     <article className={`project-card ${inDevelopment ? 'project-card--in-development' : ''}`}>
       <div className="project-card__cover">
-        {project.imageUrl && !imageFailed ? (
+        {cover && !imageFailed ? (
           <img
-            src={project.imageUrl}
+            src={cover}
             alt=""
             loading="lazy"
             className="project-card__image"
@@ -27,6 +31,7 @@ export function ProjectCard({ project }: { project: Project }) {
         ) : (
           <div className="project-card__placeholder" />
         )}
+        {videoId && <ProjectVideo videoId={videoId} title={title} />}
         <span className="project-card__status">{t(`projects.status.${project.status}`)}</span>
         <h3 className="project-card__title">{title}</h3>
       </div>

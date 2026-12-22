@@ -2,7 +2,7 @@
 
 **Approved**: 2026-12-22 - user: "Aprovo, pode seguir"
 
-**Status**: implemented (2026-12-22, 8fb51da). O script `back-end/db/2026-12-22-projects.sql` ainda não foi executado em produção.
+**Status**: implemented (2026-12-22, 8fb51da). Vídeo acrescentado na S10. O banco de produção já está no formato novo; falta só a coluna `video_url` (`back-end/db/2026-12-22-projects-video.sql`).
 
 ## Problem Statement
 
@@ -36,14 +36,25 @@ O menu da home leva a `/projetos`, que não existe, e a API de projetos grava um
 
 ## External behavior
 
-None - o único sistema externo é o PostgreSQL do próprio projeto (Supabase), que nenhum teste toca (AD-006). As imagens vêm de URLs quaisquer, e a falha de carregamento tem critério próprio (PRJ-18).
+O PostgreSQL do projeto (Supabase) não é tocado por nenhum teste (AD-006).
+
+| Behavior relied on | Verified by | Evidence |
+| --- | --- | --- |
+| O player embutido do YouTube toca sozinho quando mudo, e com som depois do clique | sandbox | 2026-12-22, Playwright em `/projects` com o vídeo `aqz-KE-bpKQ`: prévia tocando muda, expandido tocando com som |
+| `i.ytimg.com/vi/<id>/hqdefault.jpg` devolve a miniatura do vídeo | test | PRJ-35 prova o endereço; se a imagem falhar, vale PRJ-18 |
 
 ## Assumptions & Open Questions
 
 | Assumption / decision | Chosen default | Rationale | Confirmed? |
 | --------------------- | -------------- | --------- | ---------- |
-| Outros campos além dos links | nenhum: os 12 campos de PRJ-02 cobrem tudo o que o card mostra; `repoUrl` é o GitHub e `demoUrl` é o site publicado | campo sem uso na tela seria cadastro a mais | y - Q17 delegated |
+| Movimento reduzido | quem pede menos movimento no sistema vê a capa parada | acessibilidade; não muda nada para os demais | y - Q19 delegated |
+| Outros campos além dos links | nenhum: os campos de PRJ-02 cobrem tudo o que o card mostra; `repoUrl` é o GitHub e `demoUrl` é o site publicado | campo sem uso na tela seria cadastro a mais | y - Q17 delegated |
 - Q18 aprovar a spec incluindo textos, larguras e limites recomendados: "Aprovo, pode seguir" - criteria PRJ-11, PRJ-15, PRJ-29 / Assumptions
+- Q19 pedido depois da entrega: "Eu gostaria de que fosse possível no lugar de uma imagem colocar um vídeo também, onde ficasse uma pré visualização e quando a pessoa clicasse o vídeo expandisse.É possível? Se sim, adicione essa funcionalidade e atualize as specs" - criteria PRJ-34, PRJ-36, PRJ-37 / AD-014
+- Q20 origem dos vídeos: "YouTube" - criteria PRJ-33, PRJ-36
+- Q21 como é a prévia: "Toca sozinha em loop" - criteria PRJ-34, PRJ-38
+- Q22 como o vídeo é cadastrado: "Novo campo videoUrl (Recomendado)" - criteria PRJ-02, PRJ-35
+- Q23 o banco e o script: "Eu limpei o banco pode seguir" - criteria PRJ-39
 | Textos da página | os da tabela "Textos" abaixo | Q6 pediu texto real, revisado por você na spec | y - Q18 delegated |
 | Larguras da tela | 3 colunas a partir de 1024px, 2 a partir de 640px, 1 abaixo disso; o hero empilha abaixo de 1024px | a captura só desenha 1440px | y - Q18 delegated |
 | Limites do cadastro | título até 120 caracteres, descrição até 600, ano de 2000 a 2100 | o card comporta cerca de 5 linhas; sem limite, um texto longo quebra a grade | y - Q18 delegated |
@@ -116,7 +127,7 @@ None - o único sistema externo é o PostgreSQL do próprio projeto (Supabase), 
 **Acceptance Criteria**:
 
 1. **PRJ-01** WHEN the back-end starts THEN it SHALL leave the number of rows in `projects` unchanged.
-2. **PRJ-02** The API SHALL represent a project as JSON with exactly `id`, `titlePt`, `titleEn`, `descriptionPt`, `descriptionEn`, `technologies` (list of strings, in the order saved), `category` (`FULLSTACK`, `BACKEND`, `FRONTEND` or `DATA_AI`), `status` (`IN_DEVELOPMENT`, `COMPLETED` or `ARCHIVED`), `year`, `imageUrl`, `repoUrl` and `demoUrl`.
+2. **PRJ-02** The API SHALL represent a project as JSON with exactly `id`, `titlePt`, `titleEn`, `descriptionPt`, `descriptionEn`, `technologies` (list of strings, in the order saved), `category` (`FULLSTACK`, `BACKEND`, `FRONTEND` or `DATA_AI`), `status` (`IN_DEVELOPMENT`, `COMPLETED` or `ARCHIVED`), `year`, `imageUrl`, `repoUrl`, `demoUrl` and `videoUrl`.
 3. **PRJ-03** WHEN the migration script runs on a database holding the old `projects` table with rows THEN the script SHALL leave a `projects` table with no rows and the schema the new model needs.
 4. **PRJ-04** WHEN a client calls `GET /api/projects` THEN the API SHALL return every project ordered by `year` descending and, within a year, by `id` descending.
 5. **PRJ-05** WHEN a client calls `GET /api/projects/{id}` for an existing id THEN the API SHALL return status 200 and that project.
@@ -127,7 +138,9 @@ None - o único sistema externo é o PostgreSQL do próprio projeto (Supabase), 
 10. **PRJ-10** IF a POST or PUT has a blank `titlePt`, `titleEn`, `descriptionPt` or `descriptionEn`, no technology, a blank technology, or no `category`, `status` or `year` THEN the API SHALL return status 400 naming the invalid field and save nothing.
 11. **PRJ-11** IF a POST or PUT has a title over 120 characters, a description over 600, or a `year` outside 2000 to 2100 THEN the API SHALL return status 400 naming the invalid field and save nothing.
 12. **PRJ-12** IF `repoUrl` or `demoUrl` is present and is not an `http://` or `https://` URL, or `imageUrl` is present and is neither such a URL nor a path starting with a single `/`, THEN the API SHALL return status 400 naming the invalid field and save nothing.
-13. **PRJ-32** The front-end `Project` type in `front-end/src/types/Project.ts` SHALL declare the same fields as PRJ-02, with `imageUrl`, `repoUrl` and `demoUrl` accepting `null`.
+13. **PRJ-32** The front-end `Project` type in `front-end/src/types/Project.ts` SHALL declare the same fields as PRJ-02, with `imageUrl`, `repoUrl`, `demoUrl` and `videoUrl` accepting `null`.
+14. **PRJ-33** IF `videoUrl` is present and is not the URL of a YouTube video (`watch?v=`, `youtu.be/`, `shorts/` or `embed/`) THEN the API SHALL return status 400 naming the field and save nothing.
+15. **PRJ-39** WHEN the video script runs on a `projects` table already in the new format, once or more, THEN it SHALL add the `video_url` column and keep every project.
 
 **Independent Test**: criar, listar, editar e buscar projetos por HTTP contra o banco de teste.
 
@@ -176,6 +189,22 @@ None - o único sistema externo é o PostgreSQL do próprio projeto (Supabase), 
 
 **Independent Test**: escolher uma categoria e conferir os cards e a contagem.
 
+### P2: Vídeo no card
+
+**User Story**: As a visitante, I want assistir ao vídeo de um projeto so that eu o veja funcionando.
+
+**Why P2**: pedido depois da entrega da página; o card já serve sem vídeo.
+
+**Acceptance Criteria**:
+
+1. **PRJ-34** WHILE the card of a project with `videoUrl` is on screen the card SHALL play the video in the cover, muted, in a loop and without controls; a project without `videoUrl` SHALL show no play button.
+2. **PRJ-35** WHERE a project has a video the card SHALL show, until the preview plays, `imageUrl` as the cover, or the YouTube thumbnail when there is no `imageUrl`.
+3. **PRJ-36** WHEN a visitor clicks the preview THEN the page SHALL open the video expanded over the page, playing with sound and the YouTube controls.
+4. **PRJ-37** WHEN a visitor uses the close button, Esc or a click outside the player THEN the page SHALL close the expanded video and stop it.
+5. **PRJ-38** WHERE the visitor's system asks for reduced motion the card SHALL keep the cover still, and the click SHALL still expand the video.
+
+**Independent Test**: cadastrar um projeto com `videoUrl`, ver a prévia tocar, expandir e fechar.
+
 ---
 
 ## Differences from the source
@@ -191,6 +220,7 @@ None - o único sistema externo é o PostgreSQL do próprio projeto (Supabase), 
 | Textos do CTA final e botões ativos | textos reais e botões desabilitados | y - AD-011 |
 | Categorias Engine, UI/UX, Systems, Protocol | Full-stack, Back-end, Front-end, Dados & IA; categoria sem projeto não aparece | y - AD-012 |
 | Status Active, Stable, Archived, Legacy, repetido no rodapé do card | três status, só no selo da imagem | y - AD-012 |
+| Card com imagem parada | vídeo do YouTube em loop com botão de play, quando o projeto tem `videoUrl` | y - AD-014 |
 | "REF // 0X4F12" acima do título do card | nada | y - AD-012 |
 
 ## Known gaps

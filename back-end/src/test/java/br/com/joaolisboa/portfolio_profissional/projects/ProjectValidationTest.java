@@ -101,6 +101,19 @@ class ProjectValidationTest {
     accepts("imageUrl", "\"https://example.com/a.png\"");
   }
 
+  @Test
+  @DisplayName("PRJ-33 refuses a video that is not on YouTube, naming the field, and accepts YouTube links")
+  void video() throws Exception {
+    for (String url : List.of("https://vimeo.com/123456789", "https://example.com/a.mp4", "javascript:alert(1)",
+        "https://www.youtube.com/@canal", "https://youtu.be/curto", "https://youtube.com.evil.com/watch?v=dQw4w9WgXcQ", "")) {
+      refuses("videoUrl", '"' + url + '"', "videoUrl");
+    }
+    for (String url : List.of("https://www.youtube.com/watch?v=dQw4w9WgXcQ", "https://youtu.be/dQw4w9WgXcQ?si=abc",
+        "https://www.youtube.com/watch?list=PL1&v=dQw4w9WgXcQ&t=5s", "https://youtube.com/shorts/dQw4w9WgXcQ")) {
+      accepts("videoUrl", '"' + url + '"');
+    }
+  }
+
   private void refuses(String field, String value, String namedField) throws Exception {
     String body = body(field, value);
     for (MockHttpServletRequestBuilder request : List.of(post("/api/projects"), put("/api/projects/{id}", existingId))) {

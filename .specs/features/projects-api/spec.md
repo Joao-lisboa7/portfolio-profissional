@@ -71,7 +71,7 @@ A página `/projects` consome esta API. Esta spec resume o contrato atual; os cr
 | ~~Model lacks what the capture draws; fields in Portuguese~~ | closed by PRJ-02, 618cb77 | - |
 | ~~Front-end error message says "experiências"~~ | closed by eb7f202 | - |
 | POST/PUT unauthenticated | `ProjectController.java` | orq-auth |
-| Production still holds the old table until the user runs the migration (PRJ-03) | `back-end/db/2026-12-22-projects.sql` | usuário |
+| Production lacks the `video_url` column until the video script (PRJ-39) or the first boot of the new back-end | `back-end/db/2026-12-22-projects-video.sql` | usuário |
 
 ## Sources
 

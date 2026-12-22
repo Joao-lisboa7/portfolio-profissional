@@ -17,6 +17,7 @@ export function aProject(overrides: Partial<Project> = {}): Project {
     imageUrl: null,
     repoUrl: null,
     demoUrl: null,
+    videoUrl: null,
     ...overrides,
   };
 }

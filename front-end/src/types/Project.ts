@@ -15,4 +15,5 @@ export interface Project {
   imageUrl: string | null;
   repoUrl: string | null;
   demoUrl: string | null;
+  videoUrl: string | null;
 }

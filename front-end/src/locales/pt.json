@@ -179,6 +179,10 @@
       "text": "Posso contar em detalhe como cada projeto foi pensado e construído.",
       "contact": "Entrar em contato",
       "experience": "Ver experiências"
+    },
+    "video": {
+      "play": "Assistir ao vídeo: {{title}}",
+      "close": "Fechar vídeo"
     }
   }
 }
