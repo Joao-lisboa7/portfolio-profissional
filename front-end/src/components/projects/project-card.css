@@ -1,0 +1,193 @@
+.project-card {
+  --corner: #d4a05c;
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid rgba(180, 112, 50, 0.25);
+  background: #050505;
+}
+
+.project-card--in-development {
+  --corner: #dc2626;
+
+  border-color: #991b1b;
+  box-shadow: 0 0 18px rgba(153, 27, 27, 0.35);
+}
+
+/* Os quatro cantos: um traço horizontal e um vertical em cada um. */
+.project-card::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset: -1px;
+  pointer-events: none;
+  background:
+    linear-gradient(var(--corner) 0 0) top left / 12px 2px,
+    linear-gradient(var(--corner) 0 0) top left / 2px 12px,
+    linear-gradient(var(--corner) 0 0) top right / 12px 2px,
+    linear-gradient(var(--corner) 0 0) top right / 2px 12px,
+    linear-gradient(var(--corner) 0 0) bottom left / 12px 2px,
+    linear-gradient(var(--corner) 0 0) bottom left / 2px 12px,
+    linear-gradient(var(--corner) 0 0) bottom right / 12px 2px,
+    linear-gradient(var(--corner) 0 0) bottom right / 2px 12px;
+  background-repeat: no-repeat;
+}
+
+.project-card__cover {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  height: 12rem;
+  padding: 1.5rem;
+  overflow: hidden;
+}
+
+.project-card__image,
+.project-card__placeholder {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.project-card__placeholder {
+  background:
+    radial-gradient(circle at 75% 20%, rgba(212, 160, 92, 0.28), transparent 60%),
+    linear-gradient(135deg, #1c1410, #050505);
+}
+
+/* Escurece a base da imagem para o título continuar legível. */
+.project-card__cover::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to bottom, rgba(5, 5, 5, 0.1) 20%, rgba(5, 5, 5, 0.75) 70%, #050505);
+}
+
+.project-card__status {
+  position: absolute;
+  z-index: 1;
+  top: 1.25rem;
+  right: 1.25rem;
+  padding: 0.3rem 0.7rem;
+  border: 1px solid rgba(212, 160, 92, 0.4);
+  background: rgba(5, 5, 5, 0.8);
+  color: #d4d4d8;
+  font-family: var(--font-title);
+  font-size: 0.65rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.project-card--in-development .project-card__status {
+  border-color: #dc2626;
+  color: #f87171;
+}
+
+.project-card__title {
+  position: relative;
+  z-index: 1;
+  margin: 0;
+  color: #f4f4f5;
+  font-family: var(--font-title);
+  font-size: 1.2rem;
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+  text-transform: uppercase;
+}
+
+.project-card__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 1.5rem;
+  padding: 1.5rem;
+}
+
+.project-card__summary {
+  display: flex;
+  gap: 1rem;
+  color: #d4d4d8;
+  font-size: 0.95rem;
+  line-height: 1.6;
+}
+
+.project-card__summary p {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.project-card__icon {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 2.625rem;
+  height: 2.625rem;
+  border: 1px solid rgba(153, 27, 27, 0.5);
+  background: rgba(127, 29, 29, 0.15);
+  color: #dc2626;
+}
+
+.project-card__technologies {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.project-card__technologies li {
+  max-width: 100%;
+  padding: 0.25rem 0.75rem;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #a1a1aa;
+  font-size: 0.7rem;
+  letter-spacing: 0.04em;
+  overflow-wrap: anywhere;
+  text-transform: uppercase;
+}
+
+/* Fica na base do card mesmo quando o vizinho da linha é mais alto. */
+.project-card__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 4rem;
+  margin-top: auto;
+  padding-top: 1.5rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.project-card__year {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: #a1a1aa;
+  font-size: 0.75rem;
+}
+
+.project-card__links {
+  display: flex;
+  gap: 0.75rem;
+}
+
+.project-card__links a {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  color: #d4d4d8;
+  transition: border-color 180ms ease, color 180ms ease;
+}
+
+.project-card__links a:hover,
+.project-card__links a:focus-visible {
+  border-color: #d4a05c;
+  color: #d4a05c;
+}

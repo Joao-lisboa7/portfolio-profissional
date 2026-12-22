@@ -18,7 +18,7 @@ O lint fica fora do `Build` porque já está vermelho (STATE.md `## Testing`); c
 - [x] **S4** Validação do cadastro - PRJ-10..12
 - [x] **S5** Rota `/projects` a partir da home, com os projetos carregando da API - PRJ-13, PRJ-14, PRJ-21, PRJ-32
   Where: `routes.tsx`, `pages/home/home.tsx` (só o `href`), `pages/home/home.test.tsx` (HOME-01), `pages/projects/`, `services/projectService.ts`, `types/Project.ts`, `locales/*.json`
-- [ ] **S6** Card completo - PRJ-17, PRJ-18, PRJ-27, PRJ-28
+- [x] **S6** Card completo - PRJ-17, PRJ-18, PRJ-27, PRJ-28
   Where: `components/projects/ProjectCard.tsx`; captura `.specs/features/projetos/captures/projects.png`
 - [ ] **S7** Erro, nova tentativa, lista vazia e troca de idioma - PRJ-22..25
 - [ ] **S8** Filtro por categoria com contagem - PRJ-19, PRJ-20, PRJ-30, PRJ-31

@@ -146,6 +146,13 @@
   },
   "projects": {
     "navTitle": "Projetos",
-    "loading": "Carregando projetos..."
+    "loading": "Carregando projetos...",
+    "status": {
+      "IN_DEVELOPMENT": "Em desenvolvimento",
+      "COMPLETED": "Concluído",
+      "ARCHIVED": "Arquivado"
+    },
+    "repository": "Repositório: {{title}}",
+    "demo": "Site publicado: {{title}}"
   }
 }

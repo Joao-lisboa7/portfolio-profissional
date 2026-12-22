@@ -146,6 +146,13 @@
   },
   "projects": {
     "navTitle": "Projects",
-    "loading": "Loading projects..."
+    "loading": "Loading projects...",
+    "status": {
+      "IN_DEVELOPMENT": "In development",
+      "COMPLETED": "Completed",
+      "ARCHIVED": "Archived"
+    },
+    "repository": "Repository: {{title}}",
+    "demo": "Live site: {{title}}"
   }
 }
