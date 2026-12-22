@@ -8,7 +8,7 @@ export function ProjectsCallToAction() {
 
   return (
     <section className="projects-cta">
-      <Zap size={44} strokeWidth={1.5} className="projects-cta__icon" aria-hidden="true" />
+      <Zap size={48} strokeWidth={1.5} className="projects-cta__icon" aria-hidden="true" />
       <h2 className="projects-cta__title">{t('projects.cta.title')}</h2>
       <p className="projects-cta__text">{t('projects.cta.text')}</p>
       <div className="projects-cta__actions">

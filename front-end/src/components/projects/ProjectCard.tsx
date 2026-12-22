@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Box, ExternalLink, ScrollText } from 'lucide-react';
+import { Box, ExternalLink, Scroll } from 'lucide-react';
 import { LuGithub } from 'react-icons/lu';
 import type { Project } from '@/types/Project';
 import './project-card.css';
@@ -34,7 +34,7 @@ export function ProjectCard({ project }: { project: Project }) {
       <div className="project-card__body">
         <div className="project-card__summary">
           <span className="project-card__icon" aria-hidden="true">
-            <ScrollText size={18} strokeWidth={1.5} />
+            <Scroll size={18} strokeWidth={1.5} />
           </span>
           <p>{description}</p>
         </div>

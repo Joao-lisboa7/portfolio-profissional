@@ -38,8 +38,9 @@
   position: relative;
   display: flex;
   align-items: flex-end;
-  height: 12rem;
-  padding: 1.5rem;
+  min-height: 12rem;
+  /* O topo é do selo de status: um título longo cresce sem passar por baixo dele. */
+  padding: 3.75rem 1.5rem 1.5rem;
   overflow: hidden;
 }
 
