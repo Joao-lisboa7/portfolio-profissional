@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.RestController;
 import br.com.joaolisboa.portfolio_profissional.projects.dto.ProjectRequest;
 import br.com.joaolisboa.portfolio_profissional.projects.model.Project;
 import br.com.joaolisboa.portfolio_profissional.projects.service.ProjectService;
+import jakarta.validation.Valid;
 
 @RestController
 @CrossOrigin(origins = "http://localhost:5173")
@@ -37,12 +38,12 @@ public class ProjectController {
   }
 
   @PostMapping
-  public Project create(@RequestBody ProjectRequest request) {
+  public Project create(@Valid @RequestBody ProjectRequest request) {
     return service.create(request);
   }
 
   @PutMapping("/{id}")
-  public Project update(@PathVariable Long id, @RequestBody ProjectRequest request) {
+  public Project update(@PathVariable Long id, @Valid @RequestBody ProjectRequest request) {
     return service.update(id, request);
   }
 }
