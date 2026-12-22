@@ -109,11 +109,11 @@
 ## Testing
 
 - **Front-end (testes)**: `cd front-end && npx vitest run --reporter=verbose`. Cada teste é nomeado pelo ID do requisito: `it('PROJ-03 filters cards by category', ...)`. O reporter `verbose` imprime cada nome.
-- **Back-end (testes)**: `cd back-end && ./mvnw test -Dtest='!PortfolioProfissionalApplicationTests' -Dsurefire.failIfNoSpecifiedTests=false`. Cada teste leva `@DisplayName("<ID> ...")`. Para o surefire imprimir os nomes, a feature que adicionar testes configura `surefire` com `reportFormat=plain`/`printSummary`, ou o `Run` line usa `grep` nos relatórios em `target/surefire-reports`. Nunca rodar `PortfolioProfissionalApplicationTests` (ver AD-006).
+- **Back-end (testes)**: `cd back-end && ./mvnw test -Dtest='!PortfolioProfissionalApplicationTests' -Dsurefire.failIfNoSpecifiedTests=false`. Cada teste leva `@DisplayName("<ID> ...")`. Os nomes saem nos XML de `target/surefire-reports`; o `Run` line apaga a pasta, roda os testes e lista os nomes com `grep -oh 'testcase name="PRJ[^"]*'` (modelo em `features/projetos/tasks.md`). Todo teste usa H2 (AD-013). Nunca rodar `PortfolioProfissionalApplicationTests` (ver AD-006).
 - **Build**: `cd front-end && npm run build` e `cd back-end && ./mvnw -q compile`. Ambos verdes em 2026-12-22.
 - **Lint**: `cd front-end && npm run lint`. **Vermelho no baseline** (5 erros pré-existentes; ver `features/navbar-i18n/spec.md` Known gaps). Não entra no `**Build**:` line até o `orq-uxui` zerá-lo; nenhuma feature pode adicionar erros novos nos arquivos que toca.
-- **Mocks**: HTTP no front via MSW (`msw/node` em `setupServer`); no back-end, `RestClient` da WakaTime com `MockRestServiceServer` ou servidor fake.
-- **Browser**: Playwright MCP disponível para a walk e as pictures; dev server em `http://localhost:5173` (`npm run dev`), API em `http://localhost:8080`.
+- **Mocks**: HTTP no front via MSW 3 (`msw/node` em `setupServer`, com `onUnhandledFrame: 'error'`); no back-end, `RestClient` da WakaTime com `MockRestServiceServer` ou servidor fake.
+- **Browser**: Playwright MCP disponível para a walk e as pictures; dev server em `http://localhost:5173` (`npm run dev`), API em `http://localhost:8080`. Para subir a API em H2, sem tocar no Supabase: `cd back-end && ./mvnw spring-boot:test-run -Dspring-boot.run.main-class=br.com.joaolisboa.portfolio_profissional.PortfolioProfissionalApplication`.
 
 ## Handoff
 

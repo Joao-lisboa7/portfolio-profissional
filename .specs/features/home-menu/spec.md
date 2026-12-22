@@ -47,7 +47,7 @@ None - a home não chama back-end nem terceiros.
 
 **Acceptance Criteria**:
 
-1. **HOME-01** The home page SHALL list five menu entries in this order with these destinations: About (`/about`), Projects (`/projetos`), Experience (`/experiences`), Statistics (`/statistics`), Contact (`/Contatos`).
+1. **HOME-01** The home page SHALL list five menu entries in this order with these destinations: About (`/about`), Projects (`/projects`), Experience (`/experiences`), Statistics (`/statistics`), Contact (`/Contatos`).
 2. **HOME-02** The home page SHALL show `home.name` as the menu title and `home.role` as its subtitle.
 3. **HOME-03** The home page SHALL play `/video/Faiscas-de-Fogo-SnapYT.App.mp4` muted, in a loop, as background.
 4. **HOME-04** WHEN a menu entry has an `href` starting with `http` THEN the menu SHALL open it in a new tab with `rel="noopener noreferrer"`.
@@ -61,8 +61,9 @@ None - a home não chama back-end nem terceiros.
 
 | Gap | Evidence | Owner |
 | --- | --- | --- |
-| `/projetos` and `/Contatos` have no route; they render "Rota não encontrada" | `src/routes.tsx` | orq-projetos, orq-contatos (create `/projects`, `/contact` and update HOME-01) |
-| `home.tsx` imports `components/menu/Menu` but the file is `menu.tsx`; it builds on Windows and breaks on case-sensitive filesystems (Linux/Vercel) | `src/pages/home/home.tsx:4` | orq-uxui |
+| `/Contatos` has no route; it renders "Rota não encontrada" | `src/routes.tsx` | orq-contatos (create `/contact` and update HOME-01) |
+| ~~`/projetos` has no route~~ | closed by PRJ-13, eb7f202 | - |
+| ~~`home.tsx` imports `components/menu/Menu` but the file is `menu.tsx`~~ | closed by ef9043c | - |
 | Menu ids are out of order (`1,2,4,5,3`) and the 404/error elements are plain untranslated `<p>` | `src/routes.tsx` | orq-uxui |
 | Hover state is mouse-only (`onMouseEnter`); keyboard focus gets no highlight | `src/components/menu/menu.tsx` | orq-uxui |
 

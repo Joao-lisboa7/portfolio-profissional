@@ -36,7 +36,7 @@ Proof: browser captures/projects-mobile.running.png
 ## Handoff
 
 **Settled mid-build:** correção do import em `home.tsx` (autorizada) e PostgreSQL em Docker (recusado) - user: "Faça as correções do 1 mas não implemente 2"
-**Dispatched:** Verifier e revisor de telas (round 1) em 4841784
+**Dispatched:** Verifier e revisor de telas (round 1) em 4841784, returned; revisor de telas (round 2) em 8fb51da, returned
 **Walked:** com o back-end em H2 (`cd back-end && ./mvnw spring-boot:test-run -Dspring-boot.run.main-class=br.com.joaolisboa.portfolio_profissional.PortfolioProfissionalApplication`), o front em `npm run dev` e seis projetos criados por POST; nenhum estado exige login.
 - API: os seis POST responderam 200 e a lista voltou do ano mais novo para o mais antigo.
 - Ver os projetos: home, entrada "Projects", abriu `/projects` com hero, filtro, seis cards e CTA; "View projects" rolou até o filtro; "POR" trocou títulos, textos e contagem; os dois botões do CTA estavam desabilitados. A 375px, uma coluna e sem rolagem horizontal.

@@ -2,7 +2,7 @@
 
 **Approved**: 2026-12-22 - user: "Aprovo, pode seguir"
 
-**Status**: approved (2026-12-22), em design.
+**Status**: implemented (2026-12-22, 8fb51da). O script `back-end/db/2026-12-22-projects.sql` ainda não foi executado em produção.
 
 ## Problem Statement
 
@@ -10,8 +10,8 @@ O menu da home leva a `/projetos`, que não existe, e a API de projetos grava um
 
 ## Goals
 
-- [ ] O visitante abre `/projects` pela home, vê os projetos em PT ou EN e filtra por categoria.
-- [ ] A API guarda e devolve todos os campos do card, recusa cadastro inválido e nunca altera um projeto que não foi pedido.
+- [x] O visitante abre `/projects` pela home, vê os projetos em PT ou EN e filtra por categoria.
+- [x] A API guarda e devolve todos os campos do card, recusa cadastro inválido e nunca altera um projeto que não foi pedido.
 
 ## Out of Scope
 
@@ -192,6 +192,17 @@ None - o único sistema externo é o PostgreSQL do próprio projeto (Supabase), 
 | Categorias Engine, UI/UX, Systems, Protocol | Full-stack, Back-end, Front-end, Dados & IA; categoria sem projeto não aparece | y - AD-012 |
 | Status Active, Stable, Archived, Legacy, repetido no rodapé do card | três status, só no selo da imagem | y - AD-012 |
 | "REF // 0X4F12" acima do título do card | nada | y - AD-012 |
+
+## Known gaps
+
+| Gap | Evidence | Owner |
+| --- | --- | --- |
+| O script de migração só foi provado em H2, não em PostgreSQL; o usuário recusou o teste em Docker | `back-end/db/2026-12-22-projects.sql` | usuário (backup antes de executar) |
+| POST e PUT sem autenticação | `projects/controller/ProjectController.java` | orq-auth |
+| Botões do CTA final sem destino (AD-011) | `components/projects/ProjectsCallToAction.tsx` | usuário define; orq-contatos cria `/contact` |
+| URL da API fixa em `localhost:8080` e CORS só para `localhost:5173` | `services/projectService.ts`, `ProjectController.java` | orq-uxui (`apiClient`), deploy |
+| A API trunca ano decimal, aceita o número do enum em `category`/`status`, não nomeia o campo quando o valor do enum é desconhecido e aceita URLs malformadas como `http://?` | `verification.md` Notes | orq-auth (formulário do painel admin) |
+| A 375px os ícones da navbar saem da tela | `components/navbar/Navbar.tsx` | orq-uxui |
 
 ## Sources
 
