@@ -1,6 +1,6 @@
 # projetos proofs
 
-**HEAD**: a7c2b1f
+**HEAD**: b9fb366
 **Tree**: clean
 **Shell**: C:/Program Files/Git\bin\bash.exe -o pipefail
 **Result**: 37 pass, 0 fail
@@ -60,26 +60,26 @@ testcase name="PRJ-06 GET on an unknown id returns 404 with &apos;Project not fo
 testcase name="PRJ-07 PUT replaces every field but the id and returns the saved project
 testcase name="PRJ-08 a PUT whose body carries another id changes only the project in the path
 Mockito is currently self-attaching to enable the inline-mock-maker. This will no longer work in future releases of the JDK. Please add Mockito as an agent to your build as described in Mockito's documentation: https://javadoc.io/doc/org.mockito/mockito-core/latest/org.mockito/org/mockito/Mockito.html#0.3
+Java HotSpot(TM) 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
 WARNING: A Java agent has been loaded dynamically (C:\Users\alexa\.m2\repository\net\bytebuddy\byte-buddy-agent\1.18.11\byte-buddy-agent-1.18.11.jar)
 WARNING: If a serviceability tool is in use, please run with -XX:+EnableDynamicAgentLoading to hide this warning
 WARNING: If a serviceability tool is not in use, please run with -Djdk.instrument.traceUsage for more information
 WARNING: Dynamic loading of agents will be disallowed by default in a future release
-Java HotSpot(TM) 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
 ```
 
 `Run front` - exit 0
 
 ```
- ✓ src/pages/projects/Projects.test.tsx > projects page > PRJ-15 shows hero, filter bar, cards and final call in that order 49ms
- ✓ src/pages/projects/Projects.test.tsx > projects page > PRJ-16 scrolls to the filter bar and cards from the hero button 110ms
- ✓ src/pages/projects/Projects.test.tsx > projects page > PRJ-26 shows the two final buttons disabled and without a destination 81ms
- ✓ src/pages/projects/Projects.test.tsx > projects page > PRJ-29 lays the cards in one column, two from 640px and three from 1024px 39ms
+ ✓ src/pages/projects/Projects.test.tsx > projects page > PRJ-15 shows hero, filter bar, cards and final call in that order 29ms
+ ✓ src/pages/projects/Projects.test.tsx > projects page > PRJ-16 scrolls to the filter bar and cards from the hero button 98ms
+ ✓ src/pages/projects/Projects.test.tsx > projects page > PRJ-26 shows the two final buttons disabled and without a destination 79ms
+ ✓ src/pages/projects/Projects.test.tsx > projects page > PRJ-29 lays the cards in one column, two from 640px and three from 1024px 28ms
  ✓ src/pages/projects/Projects.test.tsx > projects page > PRJ-32 the Project type declares the fields the API returns 1ms
 
  Test Files  3 passed (3)
       Tests  29 passed (29)
-   Start at  16:38:54
-   Duration  9.90s (environment 62%, setup 16%, tests 10%, import 9%, transform 2%, worker 1%)
+   Start at  16:41:15
+   Duration  9.00s (environment 57%, setup 18%, tests 12%, import 10%, transform 2%, worker 1%)
 
 npm notice run portfolio-profissional-front@0.0.0 npx
 npm notice run vitest run --reporter=verbose
