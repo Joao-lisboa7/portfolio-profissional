@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import './home.css';
 import Navbar from '../../components/navbar/Navbar';
-import GameMenu from '../../components/menu/Menu';
+import GameMenu from '../../components/menu/menu';
 
 function Home (){
   const { t } = useTranslation();
