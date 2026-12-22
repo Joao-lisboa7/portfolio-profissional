@@ -1,0 +1,35 @@
+.projects-page {
+  position: relative;
+  isolation: isolate;
+}
+
+.projects-page__backdrop {
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 85% 15%, rgba(127, 29, 29, 0.12), transparent 34rem),
+    radial-gradient(ellipse at 10% 85%, rgba(120, 53, 15, 0.1), transparent 32rem),
+    #050505;
+}
+
+/* A navbar é fixa e fica sobre o topo da página. */
+.projects-page__content {
+  width: min(100% - 3rem, 70rem);
+  margin: 0 auto;
+  padding: 6rem 0 8rem;
+}
+
+.projects-page__message {
+  padding: 5rem 0;
+  color: #a1a1aa;
+  font-family: var(--font-title);
+  letter-spacing: 0.05em;
+  text-align: center;
+}
+
+.projects-grid {
+  display: grid;
+  gap: 2.5rem;
+}

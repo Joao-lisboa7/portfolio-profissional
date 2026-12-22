@@ -143,5 +143,9 @@
     "experience": "Experience",
     "statistics": "Statistics",
     "contact": "Contact"
+  },
+  "projects": {
+    "navTitle": "Projects",
+    "loading": "Loading projects..."
   }
 }

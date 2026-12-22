@@ -108,7 +108,7 @@ O script altera a tabela em vez de recriá-la, o que preserva permissões e pol�
 
 - **API**: `@SpringBootTest` + `MockMvc`, com o contexto e o banco reais do teste.
 - **Migração (PRJ-03)**: contexto com um banco H2 de nome próprio e `ddl-auto=none`. O `spring.sql.init` cria a tabela antiga com linhas e roda o script real. O teste confere zero linhas, a nulidade e o tamanho das colunas no `information_schema`, grava e relê um projeto pelo repositório, e roda o script de novo para provar que ele falha sem apagar esse projeto.
-- **Front**: MSW em `onUnhandledRequest: 'error'`.
+- **Front**: MSW em `onUnhandledFrame: 'error'`.
 
 ---
 
