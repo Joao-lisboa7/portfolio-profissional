@@ -179,6 +179,10 @@
       "text": "I can walk you through how each project was designed and built.",
       "contact": "Get in touch",
       "experience": "View experience"
+    },
+    "video": {
+      "play": "Play video: {{title}}",
+      "close": "Close video"
     }
   }
 }

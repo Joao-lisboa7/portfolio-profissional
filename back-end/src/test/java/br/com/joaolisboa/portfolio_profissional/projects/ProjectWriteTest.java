@@ -43,7 +43,8 @@ class ProjectWriteTest {
         "year": 2025,
         "imageUrl": "/projects/new.png",
         "repoUrl": "https://github.com/joao/new",
-        "demoUrl": "https://new.example.com"
+        "demoUrl": "https://new.example.com",
+        "videoUrl": "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
       }
       """;
 

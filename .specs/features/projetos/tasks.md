@@ -24,6 +24,8 @@ O lint fica fora do `Build` porque já está vermelho (STATE.md `## Testing`); c
 - [x] **S8** Filtro por categoria com contagem - PRJ-19, PRJ-20, PRJ-30, PRJ-31
 - [x] **S9** Hero, CTA final e composição da página - PRJ-15, PRJ-16, PRJ-26, PRJ-29
   Where: `components/projects/ProjectsHero.tsx`, `ProjectsCallToAction.tsx`, `projects.css`; captura `.specs/features/projetos/captures/projects.png`
+- [x] **S10** Vídeo do YouTube no card, com prévia e expansão - PRJ-33..39
+  Pedido pelo usuário depois da entrega (spec Q19 a Q23)
 
 ## Checks
 
@@ -40,6 +42,7 @@ Proof: browser captures/projects-mobile.running.png
 **Walked:** com o back-end em H2 (`cd back-end && ./mvnw spring-boot:test-run -Dspring-boot.run.main-class=br.com.joaolisboa.portfolio_profissional.PortfolioProfissionalApplication`), o front em `npm run dev` e seis projetos criados por POST; nenhum estado exige login.
 - API: os seis POST responderam 200 e a lista voltou do ano mais novo para o mais antigo.
 - Ver os projetos: home, entrada "Projects", abriu `/projects` com hero, filtro, seis cards e CTA; "View projects" rolou até o filtro; "POR" trocou títulos, textos e contagem; os dois botões do CTA estavam desabilitados. A 375px, uma coluna e sem rolagem horizontal.
+- Vídeo: com a API simulada no navegador, a prévia tocou muda, o clique abriu o player com som, e X, Esc e o clique fora fecharam; a 375px o player coube na tela.
 - Filtrar: "Data & AI" deixou dois cards e "2 projects"; "Todos" devolveu os seis.
 
 **Pictures:** o revisor julgou `projects.running.png` a 1440px. Depois do round 2, o autor refez a foto a 1488x3014, o tamanho do arquivo da captura, porque o gate exige esse tamanho; as posições medidas são as mesmas, menos a margem antes do CTA (6px).

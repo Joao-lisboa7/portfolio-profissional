@@ -26,7 +26,7 @@ import br.com.joaolisboa.portfolio_profissional.projects.repository.ProjectRepos
     "spring.jpa.hibernate.ddl-auto=none",
     "spring.sql.init.mode=always",
     "spring.sql.init.encoding=UTF-8",
-    "spring.sql.init.schema-locations=classpath:db/legacy-projects.sql,file:db/2026-12-22-projects.sql"
+    "spring.sql.init.schema-locations=classpath:db/legacy-projects.sql,file:db/2026-12-22-projects.sql,file:db/2026-12-22-projects-video.sql"
 })
 class ProjectMigrationTest {
 
@@ -55,7 +55,8 @@ class ProjectMigrationTest {
         "description_pt NO 600", "description_en NO 600",
         "technologies NO null",
         "category NO 20", "status NO 20", "project_year NO null",
-        "image_url YES 2048", "repo_url YES 2048", "demo_url YES 2048");
+        "image_url YES 2048", "repo_url YES 2048", "demo_url YES 2048",
+        "video_url YES 2048");
 
     Project saved = repository.save(project());
     assertThat(repository.findById(saved.getId()).orElseThrow().getTechnologies())
@@ -67,6 +68,27 @@ class ProjectMigrationTest {
           .hasStackTraceContaining("projects_migrated_20261222");
     }
     assertThat(repository.count()).isEqualTo(1);
+  }
+
+  @Test
+  @DisplayName("PRJ-39 the video script keeps every project and can run again")
+  void videoScriptKeepsProjects() throws Exception {
+    repository.deleteAll();
+    jdbc.execute("ALTER TABLE projects DROP COLUMN video_url");
+    jdbc.update("""
+        INSERT INTO projects (title_pt, title_en, description_pt, description_en, technologies, category, status, project_year)
+        VALUES ('Existente', 'Existing', 'd', 'd', ARRAY['Java'], 'BACKEND', 'COMPLETED', 2026)
+        """);
+    try (Connection connection = dataSource.getConnection()) {
+      FileSystemResource script = new FileSystemResource("db/2026-12-22-projects-video.sql");
+      ScriptUtils.executeSqlScript(connection, script);
+      ScriptUtils.executeSqlScript(connection, script);
+    }
+    assertThat(repository.findAll()).singleElement().satisfies(project -> {
+      assertThat(project.getTitlePt()).isEqualTo("Existente");
+      assertThat(project.getVideoUrl()).isNull();
+    });
+    repository.deleteAll();
   }
 
   private static Project project() {

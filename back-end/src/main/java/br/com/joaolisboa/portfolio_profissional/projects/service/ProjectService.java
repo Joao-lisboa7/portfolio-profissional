@@ -46,6 +46,7 @@ public class ProjectService {
     project.setImageUrl(request.imageUrl());
     project.setRepoUrl(request.repoUrl());
     project.setDemoUrl(request.demoUrl());
+    project.setVideoUrl(request.videoUrl());
     return project;
   }
 }

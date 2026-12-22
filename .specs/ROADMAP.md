@@ -7,7 +7,7 @@ O que falta para o portfólio ficar completo: cinco entregas, cada uma com um or
 | # | Entrega | Orquestrador | Pasta da spec | Branch / worktree | Onda | Depende de |
 |---|---|---|---|---|---|---|
 | 1 | Melhoria de UX/UI | `orq-uxui` | `.specs/features/uxui/` | `feat-uxui` | 1 | — |
-| 2 | Frontend de projetos (entregue em 2026-12-22, aguardando merge e migração do banco) | `orq-projetos` | `.specs/features/projetos/` | `feat-projetos` | 2 | slice de base do uxui na `main` |
+| 2 | Frontend de projetos (entregue em 2026-12-22, aguardando merge) | `orq-projetos` | `.specs/features/projetos/` | `feat-projetos` | 2 | slice de base do uxui na `main` |
 | 3 | Página de contatos | `orq-contatos` | `.specs/features/contatos/` | `feat-contatos` | 2 | slice de base do uxui na `main` |
 | 4 | Apresentação dos dados em Estatísticas | `orq-estatisticas` | `.specs/features/estatisticas/` | `feat-estatisticas` | 2 | slice de base do uxui na `main` |
 | 5 | Registro/Login | `orq-auth` | `.specs/features/auth/` | `feat-auth` | 3 | modelo de projetos do `orq-projetos` na `main` |

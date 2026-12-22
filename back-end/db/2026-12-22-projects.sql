@@ -1,5 +1,7 @@
 -- Migração da tabela projects para o modelo da página /projects.
 --
+-- NÃO execute se a tabela já tem os campos novos (title_pt etc.): os projetos cadastrados seriam apagados.
+--
 -- APAGA todos os projetos existentes. Execute uma única vez, no SQL Editor do Supabase:
 --   1. Pare todo back-end ligado a este banco.
 --   2. Faça backup da tabela projects. Este script foi testado em H2, não em PostgreSQL.

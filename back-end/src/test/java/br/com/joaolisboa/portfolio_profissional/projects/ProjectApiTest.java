@@ -38,7 +38,7 @@ class ProjectApiTest {
   }
 
   @Test
-  @DisplayName("PRJ-02 a project is JSON with exactly the twelve fields, technologies in saved order")
+  @DisplayName("PRJ-02 a project is JSON with exactly the thirteen fields, technologies in saved order")
   void projectShape() throws Exception {
     Project project = stored("Portfólio", 2026);
     mvc.perform(get("/api/projects/{id}", project.getId()))
@@ -55,7 +55,8 @@ class ProjectApiTest {
               "year": 2026,
               "imageUrl": "/projects/portfolio.png",
               "repoUrl": "https://github.com/joao/portfolio",
-              "demoUrl": null
+              "demoUrl": null,
+              "videoUrl": "https://youtu.be/dQw4w9WgXcQ"
             }
             """.formatted(project.getId()), JsonCompareMode.STRICT));
   }
@@ -94,6 +95,7 @@ class ProjectApiTest {
     project.setStatus(ProjectStatus.IN_DEVELOPMENT);
     project.setYear(year);
     project.setImageUrl("/projects/portfolio.png");
+    project.setVideoUrl("https://youtu.be/dQw4w9WgXcQ");
     project.setRepoUrl("https://github.com/joao/portfolio");
     return repository.save(project);
   }

@@ -61,6 +61,9 @@ public class Project {
   @Column(length = 2048)
   private String demoUrl;
 
+  @Column(length = 2048)
+  private String videoUrl;
+
   // Construtor vazio obrigatório para o JPA
   public Project() {}
 
@@ -98,4 +101,7 @@ public class Project {
 
   public String getDemoUrl() { return demoUrl; }
   public void setDemoUrl(String demoUrl) { this.demoUrl = demoUrl; }
+
+  public String getVideoUrl() { return videoUrl; }
+  public void setVideoUrl(String videoUrl) { this.videoUrl = videoUrl; }
 }

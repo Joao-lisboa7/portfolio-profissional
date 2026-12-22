@@ -70,6 +70,7 @@ Pacote do back-end: `back-end/src/main/java/br/com/joaolisboa/portfolio_profissi
 - **`components/projects/ProjectsHero.tsx`**: `{ onExplore: () => void }`. A página passa um `scrollIntoView` para a seção do filtro, que tem `scroll-margin-top` por causa da navbar fixa. Aparece em todos os estados.
 - **`components/projects/ProjectFilter.tsx`**: `{ categories, selected, count, onSelect }`. Botões com `aria-pressed`; contagem por plural do i18next em `aria-live="polite"`.
 - **`components/projects/ProjectCard.tsx`**: `{ project: Project }`. Imagem com `alt=""`, porque o título ao lado já a descreve. `onError` da imagem mostra o fundo padrão. `data-status` no card define a borda.
+- **`components/projects/ProjectVideo.tsx` + `youtube.ts`**: prévia em iframe `youtube-nocookie.com`, montada só com o card na tela (`IntersectionObserver`), e `<dialog>` nativo para o vídeo expandido. O padrão de URL é o mesmo de `ProjectRequest`.
 - **`components/projects/ProjectsCallToAction.tsx`**: sem props; dois `<button disabled>`. Aparece em todos os estados.
 - **`routes.tsx`**: acrescenta `projects`. **`pages/home/home.tsx`**: troca o `href` de Projetos. **`pages/home/home.test.tsx`**: HOME-01 passa a esperar `/projects`.
 - **`locales/en.json`, `pt.json`**: bloco `projects.*` com os textos da spec, em paridade.
@@ -88,7 +89,7 @@ Tabela `projects`. O script e a entidade descrevem as mesmas colunas, todas `NOT
 | `technologies` | `varchar(255) array` | `technologies`, `List<String>` com `@JdbcTypeCode(SqlTypes.ARRAY)` |
 | `category`, `status` | `varchar(20)` | enums como texto, sem CHECK |
 | `project_year` | `integer` | `year` (`YEAR` é palavra reservada no H2) |
-| `image_url`, `repo_url`, `demo_url` | `varchar(2048)` | idem |
+| `image_url`, `repo_url`, `demo_url`, `video_url` (esta criada por `2026-12-22-projects-video.sql`) | `varchar(2048)` | idem |
 
 **Script** (uma transação `BEGIN ... COMMIT`), nesta ordem:
 1. `ALTER TABLE projects ADD CONSTRAINT projects_migrated_20261222 CHECK (id > 0)`. É a trava contra repetição: numa segunda execução a constraint já existe, o script falha aqui e nada é apagado. O `ddl-auto=update` da entidade antiga recria colunas, mas não remove essa constraint.

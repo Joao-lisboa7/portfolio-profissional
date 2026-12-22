@@ -224,10 +224,11 @@ describe('projects page', () => {
       imageUrl: string | null;
       repoUrl: string | null;
       demoUrl: string | null;
+      videoUrl: string | null;
     }>();
     expect(Object.keys(aProject()).sort()).toEqual([
       'category', 'demoUrl', 'descriptionEn', 'descriptionPt', 'id', 'imageUrl',
-      'repoUrl', 'status', 'technologies', 'titleEn', 'titlePt', 'year',
+      'repoUrl', 'status', 'technologies', 'titleEn', 'titlePt', 'videoUrl', 'year',
     ]);
   });
 });
