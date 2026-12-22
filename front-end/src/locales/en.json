@@ -143,5 +143,42 @@
     "experience": "Experience",
     "statistics": "Statistics",
     "contact": "Contact"
+  },
+  "projects": {
+    "navTitle": "Projects",
+    "loading": "Loading projects...",
+    "status": {
+      "IN_DEVELOPMENT": "In development",
+      "COMPLETED": "Completed",
+      "ARCHIVED": "Archived"
+    },
+    "repository": "Repository: {{title}}",
+    "demo": "Live site: {{title}}",
+    "error": "Could not load the projects.",
+    "retry": "Try again",
+    "empty": "No projects published yet.",
+    "filterLabel": "Filter by category",
+    "category": {
+      "ALL": "All",
+      "FULLSTACK": "Full-stack",
+      "BACKEND": "Back-end",
+      "FRONTEND": "Front-end",
+      "DATA_AI": "Data & AI"
+    },
+    "count_one": "{{count}} project",
+    "count_other": "{{count}} projects",
+    "hero": {
+      "overline": "Portfolio // Selected projects",
+      "description": "Systems I designed and built end to end: APIs, interfaces and integrations, from the database to the screen.",
+      "explore": "View projects",
+      "panelTitle": "This portfolio's stack",
+      "panelNote": "This page is served by this system."
+    },
+    "cta": {
+      "title": "Want to know more?",
+      "text": "I can walk you through how each project was designed and built.",
+      "contact": "Get in touch",
+      "experience": "View experience"
+    }
   }
 }

@@ -1,10 +1,10 @@
 # Projects API Specification
 
-**Status**: as-built (baseline 2026-12-22). Documenta o comportamento atual do código; não é uma spec aprovada para build. Evolução: `orq-projetos` (modelo e página), `orq-auth` (proteção da escrita).
+**Status**: as-built, atualizado em 2026-12-22 (8fb51da) pela entrega `projetos`. Contrato completo e testes: `.specs/features/projetos/spec.md`. Pendente: `orq-auth` (proteção da escrita).
 
 ## Problem Statement
 
-Existe um CRUD parcial de projetos no back-end e um service no front-end, mas nenhuma tela consome os dados. Esta spec registra o contrato atual que o `orq-projetos` vai evoluir.
+A página `/projects` consome esta API. Esta spec resume o contrato atual; os critérios detalhados e os testes são os PRJ-01 a PRJ-12.
 
 ## Goals
 
@@ -14,12 +14,14 @@ Existe um CRUD parcial de projetos no back-end e um service no front-end, mas ne
 
 | Feature | Reason |
 | ------- | ------ |
-| Página `/projects` | Pertence ao `orq-projetos` (captura binding em `.specs/features/projetos/captures/projects.png`) |
+| Página `/projects` | `.specs/features/projetos/spec.md` |
 | DELETE | Não existe hoje |
 
 ## Must never
 
-Pending - as-built baseline: o usuário ainda não foi perguntado. O `orq-projetos` pergunta "o que nunca pode acontecer?" no Specify dele.
+| # | Must never | Criterion |
+| --- | --- | --- |
+| N1 | Um PUT alterar outro projeto | PROJ-05 |
 
 ## External behavior
 
@@ -47,30 +49,30 @@ Pending - as-built baseline: o usuário ainda não foi perguntado. O `orq-projet
 
 **Acceptance Criteria**:
 
-1. **PROJ-01** WHEN a client calls `GET /api/projects` THEN the API SHALL return every project as JSON with `id, titulo, tecnologias, descricao`.
+1. **PROJ-01** WHEN a client calls `GET /api/projects` THEN the API SHALL return every project, newest year first, with the fields of PRJ-02.
 2. **PROJ-02** WHEN a client calls `GET /api/projects/{id}` for an existing id THEN the API SHALL return that project.
-3. **PROJ-03** IF the id does not exist THEN the API SHALL fail with HTTP 500 and the message "Experience not found".
-4. **PROJ-04** WHEN a client calls `POST /api/projects` THEN the API SHALL save the body and return it, with no authentication and no validation.
-5. **PROJ-05** WHEN a client calls `PUT /api/projects/{id}` THEN the API SHALL copy `id, titulo, tecnologias, descricao` from the body onto the stored project and save it.
-6. **PROJ-06** WHEN the back-end starts THEN it SHALL insert one project "Sistema de Portfólio" into the database (`CommandLineRunner testarConexaoSupabase`).
+3. **PROJ-03** IF the id does not exist THEN the API SHALL return status 404 with `detail` "Project not found".
+4. **PROJ-04** WHEN a client calls `POST /api/projects` with a valid body THEN the API SHALL create a project with a generated id, with no authentication, and refuse an invalid body with status 400.
+5. **PROJ-05** WHEN a client calls `PUT /api/projects/{id}` with a valid body THEN the API SHALL replace every field but `id` of that project and of no other.
+6. **PROJ-06** WHEN the back-end starts THEN it SHALL insert no project.
 7. **PROJ-07** The front-end service `getProjects()` SHALL call `GET http://localhost:8080/api/projects` and throw on a non-2xx status.
 
-**Independent Test**: nenhum teste automatizado hoje.
+**Independent Test**: `Project*Test` no back-end e `Projects.test.tsx` no front.
 
 ## Known gaps
 
 | Gap | Evidence | Owner |
 | --- | --- | --- |
-| Every boot inserts a duplicate project into the production DB (PROJ-06) | `PortfolioProfissionalApplication.java` | orq-projetos (remove; first slice) |
-| `ProjectRepository extends JpaRepository<Project, Integer>` but `Project.id` is `Long`; controller/service take `Integer` | `projects/*` | orq-projetos |
-| `update` copies `id` from the body: a PUT with another id saves a new row or overwrites another project | `ProjectService.update` | orq-projetos |
-| Error text says "Experience not found"; 500 instead of 404 | `ProjectService.findById` | orq-projetos |
-| Controller class name misspelled `PortfiolioProfisionalController` | `projects/controller` | orq-projetos |
-| Model lacks what the binding capture draws: category (filter), image, repo/demo links, status, bilingual title/description (`*Pt`/`*En`, AD-003), technologies as a list | capture p.3 vs `Project.java` | orq-projetos |
-| Fields are Portuguese (`titulo`, `descricao`) while `Experience` uses English names | `Project.java` vs `Experience.java` | orq-projetos (asks the user) |
-| POST/PUT unauthenticated | controller | orq-auth |
-| Front-end error message says "experiências" | `services/projectService.ts` | orq-projetos |
+| ~~Every boot inserts a duplicate project~~ | closed by PRJ-01, 7ee4c60 | - |
+| ~~Repository and controller use `Integer` for a `Long` id~~ | closed by PRJ-05, 618cb77 | - |
+| ~~`update` copies `id` from the body~~ | closed by PRJ-08, 618cb77 (test in e26fd1d) | - |
+| ~~"Experience not found" and 500 instead of 404~~ | closed by PRJ-06, e26fd1d | - |
+| ~~Controller class name misspelled~~ | closed by 618cb77 (`ProjectController`) | - |
+| ~~Model lacks what the capture draws; fields in Portuguese~~ | closed by PRJ-02, 618cb77 | - |
+| ~~Front-end error message says "experiências"~~ | closed by eb7f202 | - |
+| POST/PUT unauthenticated | `ProjectController.java` | orq-auth |
+| Production still holds the old table until the user runs the migration (PRJ-03) | `back-end/db/2026-12-22-projects.sql` | usuário |
 
 ## Sources
 
-- `back-end/.../projects/*`, `PortfolioProfissionalApplication.java`, `front-end/src/services/projectService.ts`, `front-end/src/types/Project.ts` at commit 22073c8
+- `back-end/.../projects/*`, `PortfolioProfissionalApplication.java`, `front-end/src/services/projectService.ts`, `front-end/src/types/Project.ts` at commit 8fb51da

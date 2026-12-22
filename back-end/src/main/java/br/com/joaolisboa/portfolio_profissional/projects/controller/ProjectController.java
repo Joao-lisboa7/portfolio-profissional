@@ -11,38 +11,39 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import br.com.joaolisboa.portfolio_profissional.projects.dto.ProjectRequest;
 import br.com.joaolisboa.portfolio_profissional.projects.model.Project;
 import br.com.joaolisboa.portfolio_profissional.projects.service.ProjectService;
+import jakarta.validation.Valid;
 
-@RestController 
+@RestController
 @CrossOrigin(origins = "http://localhost:5173")
 @RequestMapping("/api/projects")
-public class PortfiolioProfisionalController {
+public class ProjectController {
 
   private final ProjectService service;
 
-  public PortfiolioProfisionalController(ProjectService service) {
+  public ProjectController(ProjectService service) {
     this.service = service;
   }
 
   @GetMapping
-  public List<Project> findAll(){
+  public List<Project> findAll() {
     return service.findAll();
   }
 
   @GetMapping("/{id}")
-  public Project findByID(@PathVariable Integer id){
+  public Project findById(@PathVariable Long id) {
     return service.findById(id);
   }
 
   @PostMapping
-  public Project save(@RequestBody Project project) {
-    return service.save(project);
+  public Project create(@Valid @RequestBody ProjectRequest request) {
+    return service.create(request);
   }
 
   @PutMapping("/{id}")
-  public Project update(@PathVariable Integer id, @RequestBody Project project){
-    return service.update(id, project);
-  } 
+  public Project update(@PathVariable Long id, @Valid @RequestBody ProjectRequest request) {
+    return service.update(id, request);
+  }
 }
- 

@@ -1,0 +1,104 @@
+.projects-page {
+  position: relative;
+  isolation: isolate;
+}
+
+.projects-page__backdrop {
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 85% 15%, rgba(127, 29, 29, 0.12), transparent 34rem),
+    radial-gradient(ellipse at 10% 85%, rgba(120, 53, 15, 0.1), transparent 32rem),
+    #050505;
+}
+
+.projects-page__filter {
+  border-bottom: 1px solid rgba(180, 112, 50, 0.2);
+}
+
+/* A navbar é fixa: sem esta margem ela cobriria o filtro ao rolar até aqui. */
+.projects-page__list {
+  scroll-margin-top: 4.25rem;
+}
+
+.projects-page__content {
+  width: min(100% - 3rem, 70rem);
+  margin: 0 auto;
+  padding: 5rem 0 0;
+}
+
+.projects-page__message {
+  padding: 5rem 0;
+  color: #a1a1aa;
+  font-family: var(--font-title);
+  letter-spacing: 0.05em;
+  text-align: center;
+}
+
+.projects-page__error {
+  max-width: 36rem;
+  margin: 5rem auto;
+  padding: 1.5rem;
+  border: 1px solid rgba(127, 29, 29, 0.4);
+  background: rgba(69, 10, 10, 0.2);
+  color: #f87171;
+  font-size: 0.875rem;
+  text-align: center;
+}
+
+.projects-page__error button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+  color: #f59e0b;
+  font-family: var(--font-title);
+  font-size: 0.75rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.projects-page__error button:hover {
+  color: #fbbf24;
+}
+
+.projects-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.25rem;
+  min-height: 3.5rem;
+  padding: 0 2.5rem;
+  border: 1px solid transparent;
+  font-family: var(--font-title);
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  transition: background-color 180ms ease;
+}
+
+.projects-button--primary {
+  background: #991b1b;
+  color: #fff;
+}
+
+.projects-button--primary:hover:enabled {
+  background: #b91c1c;
+}
+
+.projects-button--outline {
+  border-color: rgba(255, 255, 255, 0.25);
+  color: #a1a1aa;
+}
+
+.projects-button:focus-visible {
+  outline: 2px solid #d4a05c;
+  outline-offset: 3px;
+}
+
+.projects-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}

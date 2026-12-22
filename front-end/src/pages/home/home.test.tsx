@@ -14,7 +14,7 @@ describe('home-menu (as-built baseline)', () => {
     const links = screen.getAllByRole('link');
     expect(links.map((a) => a.getAttribute('href'))).toEqual([
       '/about',
-      '/projetos',
+      '/projects',
       '/experiences',
       '/statistics',
       '/Contatos',

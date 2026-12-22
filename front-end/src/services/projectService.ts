@@ -6,7 +6,7 @@ export async function getProjects(): Promise<Project[]> {
   const response = await fetch(API_URL);
 
   if (!response.ok) {
-    throw new Error('Erro ao buscar experiências profissionais');
+    throw new Error('Erro ao buscar projetos');
   }
 
   return response.json() as Promise<Project[]>;
