@@ -47,6 +47,14 @@ Regras:
 - Segredos só no `.env` (gitignored), com o nome da chave em `.env.example`.
 - Decisão de projeto (que outra entrega precisa conhecer) vira `AD-NNN` novo em `STATE.md`, com o próximo número livre.
 
-## 6. Ao pausar
+## 6. Ao concluir a entrega: atualizar as specs
+
+A entrega só termina quando as specs refletem o código entregue. Isso vale para você e para os subagentes que você abrir. Na última slice, ou num commit `docs(specs)` logo depois dela:
+- Na spec da sua feature (`.specs/features/<feature>/`), troque o `**Status**` para `implemented (<data>, <commit>)` e confira se cada ID tem o seu teste. As listas `## Known gaps` e `## Differences from the source` devem trazer o que ficou de fora.
+- Nas specs as-built que a entrega alterou (ex.: `projects-api`, `home-menu`), mude os critérios EARS que mudaram de comportamento. Marque os `## Known gaps` fechados com o ID e o commit que fecharam cada um. Os que continuam abertos ficam como estão.
+- Atualize `STATE.md` (`## Testing`, se o comando de teste mudou; AD novo, se houver) e a linha da sua entrega no `ROADMAP.md` (status).
+- Rode `validate_spec.py` nas specs tocadas e informe o resultado ao usuário. Depois, pare e aguarde: o merge e as próximas ordens são do usuário.
+
+## 7. Ao pausar
 
 Atualize `## Handoff` do seu `tasks.md`. Atualize `STATE.md ## Handoff` só se o usuário pedir uma pausa geral, e escreva apenas nessa seção.
