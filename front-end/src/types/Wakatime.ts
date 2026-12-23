@@ -1,75 +1,48 @@
-export type WakaTimeRange = "last_30_days" | "all_time";
+export type StatisticsRange = 'last_30_days' | 'last_year' | 'all_time';
 
-export interface WakaTimeTopProject {
-  name: string;
-  timeText: string;
-  percent: number;
-}
-
-export interface WakaTimeOverview {
-  totalTimeText: string;
+export interface Slice {
   totalSeconds: number;
-  dailyAverageText: string;
-  dailyAverageSeconds: number;
-  activeDays: number;
-  topProject: WakaTimeTopProject | null;
-}
-
-export interface WakaTimeAiTool {
-  name: string;
   percent: number;
-  timeText: string;
 }
 
-export interface WakaTimeAiMetrics {
-  hasAiData: boolean;
-  aiAdditions: number;
-  aiDeletions: number;
-  humanAdditions: number;
-  humanDeletions: number;
-  aiSharePercent: number;
-  aiActiveDays: number;
-  tools: WakaTimeAiTool[];
-}
-
-export interface WakaTimeLanguage {
-  name: string;
-  percent: number;
-  timeText: string;
-}
-
-export interface WakaTimeProject {
-  name: string;
-  percent: number;
-  timeText: string;
-  isPrivate: boolean;
-}
-
-export interface WakaTimeTimelinePoint {
-  date: string;
+export interface Bucket {
   totalSeconds: number;
   codingSeconds: number;
   aiCodingSeconds: number;
+  otherSeconds: number;
 }
 
-export interface WakaTimeEnvironmentItem {
-  name: string;
-  percent: number;
-  timeText: string;
-}
-
-export interface WakaTimeEnvironment {
-  editors: WakaTimeEnvironmentItem[];
-  operatingSystems: WakaTimeEnvironmentItem[];
-}
-
-export interface WakaTimeStatsResponse {
-  range: WakaTimeRange;
+export interface Statistics {
+  range: StatisticsRange;
   updatedAt: string;
-  overview: WakaTimeOverview;
-  aiMetrics: WakaTimeAiMetrics;
-  languages: WakaTimeLanguage[];
-  projects: WakaTimeProject[];
-  timeline: WakaTimeTimelinePoint[];
-  environment: WakaTimeEnvironment;
+  isStale: boolean;
+  isSyncing: boolean;
+  overview: {
+    totalSeconds: number;
+    dailyAverageSeconds: number;
+    activeDays: number;
+    totalDays: number;
+    currentStreak: number;
+    longestStreak: number;
+    topProject: (Slice & { name: string }) | null;
+  };
+  ai: {
+    hasAiData: boolean;
+    aiAdditions: number;
+    humanAdditions: number;
+    aiSharePercent: number | null;
+    aiActiveDays: number;
+    tools: { name: string; aiAdditions: number; percent: number }[];
+  };
+  languages: (Slice & { name: string | null; isOther: boolean })[];
+  projects: (Slice & { name: string | null; isPrivate: boolean })[];
+  frameworks: { name: string; days: number }[];
+  /** Heatmap window. */
+  daily: ({ date: string } & Bucket)[];
+  /** Empty for last_30_days. */
+  monthly: ({ month: string } & Bucket)[];
+  environment: {
+    editors: (Slice & { name: string })[];
+    operatingSystems: (Slice & { name: string })[];
+  };
 }

@@ -1,36 +1,18 @@
-import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import Navbar from '@/components/navbar/Navbar';
-import { StatCard } from '@/components/wakatime/StatCard';
+import { DashboardSkeleton } from '@/components/wakatime/DashboardSkeleton';
 import { LanguageBar } from '@/components/wakatime/LanguageBar';
-import { getWakatimeStats } from '@/services/wakatimeService';
-import type { WakaTimeStatsResponse, WakaTimeRange } from '@/types/Wakatime';
-import { Clock, TrendingUp, Calendar, Code, FolderGit2, Monitor, RefreshCw } from 'lucide-react';
+import { RangeSelector } from '@/components/wakatime/RangeSelector';
+import { StatCard } from '@/components/wakatime/StatCard';
+import { UsageList } from '@/components/wakatime/UsageList';
+import { formatDuration } from '@/components/wakatime/format';
+import { useStatistics } from './useStatistics';
+import { Clock, TrendingUp, Calendar, Code, FolderGit2, Lock, Monitor, RefreshCw } from 'lucide-react';
 import './statistics.css';
 
 export default function Statistics() {
   const { t } = useTranslation();
-  const [range, setRange] = useState<WakaTimeRange>('last_30_days');
-  const [stats, setStats] = useState<WakaTimeStatsResponse | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  const fetchData = async (selectedRange: WakaTimeRange) => {
-    setLoading(true);
-    setError(null);
-    try {
-      const statsRes = await getWakatimeStats(selectedRange);
-      setStats(statsRes);
-    } catch {
-      setError(t('statistics.error'));
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchData(range);
-  }, [range]);
+  const { range, data: stats, isLoading, isError, selectRange, retry } = useStatistics();
 
   return (
     <div className="statistics-page">
@@ -46,86 +28,69 @@ export default function Statistics() {
             {t('statistics.subtitle')}
           </p>
 
-          <div className="flex items-center justify-center gap-2 mt-8" role="radiogroup">
-            <button
-              onClick={() => setRange('last_30_days')}
-              className={`range-btn ${range === 'last_30_days' ? 'range-btn--active' : 'range-btn--inactive'}`}
-            >
-              {t('statistics.last30')}
-            </button>
-            <button
-              onClick={() => setRange('all_time')}
-              className={`range-btn ${range === 'all_time' ? 'range-btn--active' : 'range-btn--inactive'}`}
-            >
-              {t('statistics.allTime')}
-            </button>
-          </div>
+          <RangeSelector value={range} onChange={selectRange} />
         </header>
 
-        {loading && (
-          <div className="space-y-6">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              {[0,1,2].map(i => <div key={i} className="h-28 bg-zinc-800/50 animate-pulse rounded-sm" />)}
-            </div>
-            <div className="h-40 bg-zinc-800/50 animate-pulse rounded-sm" />
-          </div>
-        )}
+        {isLoading && <DashboardSkeleton />}
 
-        {!loading && error && (
+        {isError && (
           <div className="max-w-xl mx-auto p-6 border border-red-900/40 bg-red-950/20 text-center rounded-sm">
-            <p className="text-red-400 text-sm font-sans mb-3">{error}</p>
+            <p role="alert" className="text-red-400 text-sm font-sans mb-3">{t('statistics.error')}</p>
             <button
-              onClick={() => fetchData(range)}
+              type="button"
+              onClick={retry}
               className="inline-flex items-center gap-2 text-xs font-cinzel text-amber-500 hover:text-amber-400 uppercase tracking-wider"
             >
-              <RefreshCw size={14} />
+              <RefreshCw size={14} aria-hidden="true" />
               {t('statistics.retry')}
             </button>
           </div>
         )}
 
-        {!loading && !error && stats && (
+        {stats && (
           <div className="space-y-10">
             {/* KPIs */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               <StatCard
                 icon={Clock}
                 label={t('statistics.totalTime')}
-                value={stats.overview.totalTimeText || '—'}
+                value={formatDuration(stats.overview.totalSeconds, t)}
                 subtext={t('statistics.inPeriod')}
               />
               <StatCard
                 icon={Calendar}
                 label={t('statistics.dailyAverage')}
-                value={stats.overview.dailyAverageText || '—'}
-                subtext={t('statistics.consistency')}
+                value={formatDuration(stats.overview.dailyAverageSeconds, t)}
+                subtext={t('statistics.perActiveDay')}
               />
               <StatCard
                 icon={TrendingUp}
                 label={t('statistics.activeDays')}
                 value={String(stats.overview.activeDays)}
-                subtext={stats.overview.topProject ? `${stats.overview.topProject.name}` : '—'}
+                subtext={stats.overview.topProject?.name ?? '—'}
               />
             </div>
 
             {/* AI-Assisted Engineering (condicional) */}
-            {stats.aiMetrics.hasAiData && (
+            {stats.ai.hasAiData && (
               <div className="statistics-panel">
                 <h2 className="font-cinzel text-xl text-zinc-100 font-semibold tracking-wide mb-4">
                   {t('statistics.aiHeading')}
                 </h2>
-                <p className="text-zinc-400 text-sm mb-4">
-                  {t('statistics.aiShare')} {stats.aiMetrics.aiSharePercent.toFixed(0)}%
-                </p>
+                {stats.ai.aiSharePercent !== null && (
+                  <p className="text-zinc-400 text-sm mb-4">
+                    {t('statistics.aiShare', { percent: stats.ai.aiSharePercent.toFixed(0) })}
+                  </p>
+                )}
                 <div className="grid grid-cols-2 gap-4 text-sm">
-                  <div>AI +{stats.aiMetrics.aiAdditions} / -{stats.aiMetrics.aiDeletions}</div>
-                  <div>{t('statistics.human')} +{stats.aiMetrics.humanAdditions} / -{stats.aiMetrics.humanDeletions}</div>
+                  <div>{t('statistics.aiLines', { lines: stats.ai.aiAdditions })}</div>
+                  <div>{t('statistics.humanLines', { lines: stats.ai.humanAdditions })}</div>
                 </div>
                 <ul className="mt-4 space-y-2">
-                  {stats.aiMetrics.tools.map(tl => (
-                    <li key={tl.name} className="flex justify-between text-xs font-mono text-zinc-300">
-                      <span>{tl.name}</span>
-                      <span>{tl.timeText} ({tl.percent.toFixed(0)}%)</span>
+                  {stats.ai.tools.map((tool) => (
+                    <li key={tool.name} className="flex justify-between text-xs font-mono text-zinc-300">
+                      <span>{tool.name}</span>
+                      <span>{tool.percent.toFixed(0)}%</span>
                     </li>
                   ))}
                 </ul>
@@ -141,15 +106,18 @@ export default function Statistics() {
                 </h2>
               </div>
               <div className="space-y-4">
-                {stats.languages.slice(0, 8).map((lang, idx) => (
-                  <LanguageBar
-                    key={lang.name}
-                    name={lang.name}
-                    percent={lang.percent}
-                    text={lang.timeText}
-                    rankIndex={idx}
-                  />
-                ))}
+                {stats.languages.map((lang, idx) => {
+                  const name = lang.isOther ? t('statistics.other') : (lang.name ?? '');
+                  return (
+                    <LanguageBar
+                      key={lang.isOther ? 'other' : name}
+                      name={name}
+                      percent={lang.percent}
+                      text={formatDuration(lang.totalSeconds, t)}
+                      rankIndex={idx}
+                    />
+                  );
+                })}
               </div>
             </div>
 
@@ -163,13 +131,16 @@ export default function Statistics() {
               </div>
               <div>
                 {stats.projects.length > 0 ? (
-                  stats.projects.slice(0, 8).map((proj) => (
-                    <div key={proj.name} className="stat-list-row">
-                      <span className="font-mono text-sm text-zinc-300 truncate pr-4">
-                        {proj.name}{proj.isPrivate ? ` ${t('statistics.private')}` : ''}
+                  stats.projects.map((proj) => (
+                    <div key={proj.isPrivate ? 'private' : `public-${proj.name}`} className="stat-list-row">
+                      <span className="flex items-center gap-2 min-w-0 font-mono text-sm text-zinc-300 pr-4">
+                        {proj.isPrivate && <Lock size={12} className="shrink-0" aria-hidden="true" />}
+                        <span className="truncate">
+                          {proj.isPrivate ? t('statistics.privateProjects') : proj.name}
+                        </span>
                       </span>
                       <div className="flex items-center gap-2 text-xs font-mono text-zinc-400">
-                        <span>{proj.timeText}</span>
+                        <span>{formatDuration(proj.totalSeconds, t)}</span>
                         <span className="text-zinc-600">•</span>
                         <span className="text-amber-500/90 font-semibold">{proj.percent.toFixed(0)}%</span>
                       </div>
@@ -192,43 +163,13 @@ export default function Statistics() {
                     {t('statistics.environments')}
                   </h3>
                 </div>
-                <div>
-                  {stats.environment.editors.length > 0 ? (
-                    stats.environment.editors.slice(0, 6).map((ed) => (
-                      <div key={ed.name} className="stat-list-row">
-                        <span className="font-mono text-sm text-zinc-300">{ed.name}</span>
-                        <div className="flex items-center gap-2 text-xs font-mono text-zinc-400">
-                          <span>{ed.timeText}</span>
-                          <span className="text-zinc-600">•</span>
-                          <span className="text-amber-500/90 font-semibold">{ed.percent.toFixed(0)}%</span>
-                        </div>
-                      </div>
-                    ))
-                  ) : (
-                    <p className="text-zinc-500 text-xs font-mono">{t('statistics.noEditors')}</p>
-                  )}
-                </div>
+                <UsageList items={stats.environment.editors} emptyMessage={t('statistics.noEditors')} />
               </div>
               <div className="statistics-panel">
                 <h3 className="font-cinzel text-lg text-zinc-100 font-semibold tracking-wide mb-5">
                   {t('statistics.operatingSystems')}
                 </h3>
-                <div>
-                  {stats.environment.operatingSystems.length > 0 ? (
-                    stats.environment.operatingSystems.slice(0, 6).map((os) => (
-                      <div key={os.name} className="stat-list-row">
-                        <span className="font-mono text-sm text-zinc-300">{os.name}</span>
-                        <div className="flex items-center gap-2 text-xs font-mono text-zinc-400">
-                          <span>{os.timeText}</span>
-                          <span className="text-zinc-600">•</span>
-                          <span className="text-amber-500/90 font-semibold">{os.percent.toFixed(0)}%</span>
-                        </div>
-                      </div>
-                    ))
-                  ) : (
-                    <p className="text-zinc-500 text-xs font-mono">{t('statistics.noOS')}</p>
-                  )}
-                </div>
+                <UsageList items={stats.environment.operatingSystems} emptyMessage={t('statistics.noOS')} />
               </div>
             </div>
           </div>

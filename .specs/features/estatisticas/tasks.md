@@ -22,7 +22,7 @@ A ordem é back-end e depois front-end, como o usuário pediu (R5), em vez de fa
 - [x] **S5** Ferramentas de IA e frameworks - DASH-22, DASH-23
   Antes de fechar: GET real, só com autorização do usuário, que compara o catálogo e devolve apenas rótulos e contagens
   Calcula também as linhas de IA, a participação e os dias com IA (campos de `ai` que a DASH-19..21 consome)
-- [ ] **S6** Página no contrato novo: seletor, carregando, erro e troca rápida de período - DASH-26..29
+- [x] **S6** Página no contrato novo: seletor, carregando, erro e troca rápida de período - DASH-26..29
   Where: `types/Wakatime.ts`, `services/wakatimeService.ts`, `pages/statistics/**`, `locales/*.json`
 - [ ] **S7** KPIs e donut de IA - DASH-19..21
   Where: instala `recharts`; `components/wakatime/chart.tsx`

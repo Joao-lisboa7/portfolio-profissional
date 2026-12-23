@@ -146,3 +146,14 @@
   color: #e4e4e7;
   background: rgba(255, 255, 255, 0.05);
 }
+
+/* Seletor de período (radios nativos) */
+.range-option {
+  display: inline-flex;
+  cursor: pointer;
+}
+
+.range-option input:focus-visible + .range-btn {
+  outline: 2px solid #f59e0b;
+  outline-offset: 2px;
+}
