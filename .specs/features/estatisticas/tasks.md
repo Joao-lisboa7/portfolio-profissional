@@ -26,7 +26,7 @@ A ordem é back-end e depois front-end, como o usuário pediu (R5), em vez de fa
   Where: `types/Wakatime.ts`, `services/wakatimeService.ts`, `pages/statistics/**`, `locales/*.json`
 - [x] **S7** KPIs e donut de IA - DASH-19..21
   Where: instala `recharts`; `components/wakatime/chart.tsx`
-- [ ] **S8** Heatmap, timeline empilhada e valores em texto - DASH-17, DASH-18, DASH-32
+- [x] **S8** Heatmap, timeline empilhada e valores em texto - DASH-17, DASH-18, DASH-32
 - [ ] **S9** Listas, link para o projeto, avisos e vazios - DASH-24, DASH-25, DASH-30, DASH-31
   Where: também `components/projects/ProjectCard.tsx` (orq-projetos)
 - [ ] **S10** Layout em 360px - DASH-33

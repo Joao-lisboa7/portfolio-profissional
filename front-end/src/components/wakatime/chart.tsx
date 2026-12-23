@@ -48,6 +48,9 @@ interface ChartTooltipContentProps {
   /* Filled in by Recharts when the element is passed to <Tooltip content>. */
   active?: boolean;
   payload?: { name?: string | number; value?: unknown }[];
+  /** The category under the pointer, shown as a title when formatLabel is given. */
+  label?: string | number;
+  formatLabel?: (label: string) => string;
   config: ChartConfig;
   formatValue?: (value: number) => string;
 }
@@ -57,11 +60,14 @@ export function ChartTooltipContent({
   payload,
   config,
   formatValue = String,
+  label,
+  formatLabel,
 }: ChartTooltipContentProps) {
   if (!active || !payload?.length) return null;
 
   return (
     <div className="grid gap-1.5 rounded-sm border border-zinc-700 bg-zinc-950 px-2.5 py-1.5 text-xs shadow-xl">
+      {formatLabel && <p className="text-zinc-100">{formatLabel(String(label))}</p>}
       {payload.map((item) => {
         const key = String(item.name);
         return (

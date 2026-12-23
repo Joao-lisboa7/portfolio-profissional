@@ -13,6 +13,8 @@ export function DashboardSkeleton() {
           <div key={i} data-skeleton="kpi" className={`h-32 ${block}`} />
         ))}
       </div>
+      <div data-skeleton="panel" className={`h-72 ${block}`} />
+      <div data-skeleton="panel" className={`h-96 ${block}`} />
       <div data-skeleton="panel" className={`h-48 ${block}`} />
       <div data-skeleton="panel" className={`h-80 ${block}`} />
       <div data-skeleton="panel" className={`h-64 ${block}`} />

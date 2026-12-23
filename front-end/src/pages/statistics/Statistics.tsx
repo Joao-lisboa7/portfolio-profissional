@@ -1,6 +1,8 @@
 import { useTranslation } from 'react-i18next';
 import Navbar from '@/components/navbar/Navbar';
+import { ActivityTimeline } from '@/components/wakatime/ActivityTimeline';
 import { AiDonut } from '@/components/wakatime/AiDonut';
+import { ConsistencyHeatmap } from '@/components/wakatime/ConsistencyHeatmap';
 import { DashboardSkeleton } from '@/components/wakatime/DashboardSkeleton';
 import { KpiCards } from '@/components/wakatime/KpiCards';
 import { LanguageBar } from '@/components/wakatime/LanguageBar';
@@ -51,6 +53,10 @@ export default function Statistics() {
         {stats && (
           <div className="space-y-10">
             <KpiCards overview={stats.overview} ai={stats.ai} />
+
+            <ConsistencyHeatmap daily={stats.daily} overview={stats.overview} />
+
+            <ActivityTimeline range={stats.range} daily={stats.daily} monthly={stats.monthly} />
 
             {/* AI-Assisted Engineering (condicional) */}
             {stats.ai.hasAiData && (

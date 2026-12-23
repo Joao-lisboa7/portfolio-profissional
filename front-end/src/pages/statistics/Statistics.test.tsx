@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { delay, http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 import { RouterProvider } from 'react-router';
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { router } from '@/routes';
 import type { Statistics, StatisticsRange } from '@/types/Wakatime';
 
@@ -186,7 +186,7 @@ describe('statistics page', () => {
     await open();
     const loading = screen.getByRole('status', { name: 'Loading statistics' });
     expect(loading.querySelectorAll('[data-skeleton="kpi"]')).toHaveLength(4);
-    expect(loading.querySelectorAll('[data-skeleton="panel"]')).toHaveLength(5);
+    expect(loading.querySelectorAll('[data-skeleton="panel"]')).toHaveLength(7);
 
     await expect.poll(() => release.has('last_30_days')).toBe(true);
     release.get('last_30_days')!();
@@ -291,5 +291,132 @@ describe('statistics page', () => {
     expect(screen.queryByText('AI-Assisted Engineering')).not.toBeInTheDocument();
     expect(card('AI share of lines')).toHaveTextContent('Unavailable');
     expect(card('AI share of lines')).not.toHaveTextContent('%');
+  });
+
+  /** 2026-12-01 is a Tuesday. */
+  const day = (date: string, totalSeconds: number) => ({
+    date,
+    totalSeconds,
+    codingSeconds: totalSeconds / 2,
+    aiCodingSeconds: totalSeconds / 4,
+    otherSeconds: totalSeconds / 4,
+  });
+  const withSeries = (answer: Statistics) => {
+    answer.daily = [
+      day('2026-12-01', 0),
+      day('2026-12-02', 3_600),
+      day('2026-12-03', 7_200),
+      day('2026-12-04', 10_800),
+      day('2026-12-05', 14_400),
+    ];
+    answer.monthly = [{ ...day('2026-11-01', 72_000), month: '2026-11' }];
+  };
+  const panel = (name: string) => screen.getByRole('region', { name });
+  const rowsOf = (name: string) =>
+    within(screen.getByRole('table', { name }))
+      .getAllByRole('row')
+      .map((row) => [...row.children].map((cell) => cell.textContent));
+  const bars = (name: string) =>
+    within(panel(name)).getByRole('img').querySelectorAll('.recharts-bar-rectangle');
+
+  it('DASH-17 shows the calendar heatmap with five levels, the legend and the counters', async () => {
+    await openWith(withSeries);
+    const heatmap = panel('Consistency');
+    const cells = [...heatmap.querySelectorAll<HTMLElement>('[data-date]')];
+    expect(cells.map((cell) => cell.dataset.level)).toEqual(['0', '1', '2', '3', '4']);
+    // The first week starts on Sunday: two blanks before Tuesday, after the month label.
+    expect([...cells[0].parentElement!.children].indexOf(cells[0])).toBe(3);
+    expect(cells[0]).toHaveAttribute('title', 'Dec 1, 2026: 0 min');
+    expect(heatmap).toHaveTextContent('Active days: 14 of 30');
+    expect(heatmap).toHaveTextContent('Current streak: 2 days');
+    expect(heatmap).toHaveTextContent('Longest streak: 5 days');
+    expect(heatmap).toHaveTextContent('Less');
+    expect(heatmap).toHaveTextContent('More');
+
+    await userEvent.click(screen.getByRole('button', { name: 'POR' }));
+    const translated = panel('Consistência');
+    expect(translated).toHaveTextContent('Sequência atual: 2 dias');
+    expect(translated).toHaveTextContent('dez.');
+    expect(translated).toHaveTextContent('seg.');
+  });
+
+  it('DASH-17 says that the calendar is shorter than the period the counters cover', async () => {
+    await openWith((answer) => {
+      withSeries(answer);
+      answer.overview.totalDays = 400;
+    });
+    expect(panel('Consistency')).toHaveTextContent(
+      'The calendar shows the last 5 days; the counters cover the whole period.',
+    );
+  });
+
+  it('DASH-17 opens a calendar wider than the window on its most recent week', async () => {
+    // jsdom has no layout: give every element a scrollable width.
+    const width = vi.spyOn(Element.prototype, 'scrollWidth', 'get').mockReturnValue(800);
+    await openWith(withSeries);
+    expect(panel('Consistency').querySelector('.heatmap__scroll')!.scrollLeft).toBe(800);
+    width.mockRestore();
+  });
+
+  it('DASH-18 stacks coding, AI coding and other time by day for 30 days', async () => {
+    await openWith(withSeries);
+    const timeline = panel('Time per day');
+    for (const name of ['Coding', 'AI coding', 'Other time']) {
+      expect(within(timeline).getAllByRole('listitem').map((li) => li.textContent)).toContain(name);
+    }
+    // Four active days times three series; the empty day draws nothing.
+    expect(bars('Time per day')).toHaveLength(12);
+    expect(timeline).toHaveTextContent('4 h');
+
+    await userEvent.click(screen.getByRole('button', { name: 'POR' }));
+    expect(panel('Tempo por dia')).toHaveTextContent('Programação com IA');
+  });
+
+  it('DASH-18 stacks by month for the longer ranges', async () => {
+    const answer = statistics('all_time');
+    withSeries(answer);
+    server.use(
+      http.get(STATISTICS_URL, ({ request }) =>
+        HttpResponse.json(rangeOf(request) === 'all_time' ? answer : statistics(rangeOf(request))),
+      ),
+    );
+    await open();
+    await userEvent.click(radio('All time'));
+    await screen.findByRole('region', { name: 'Time per month' });
+    expect(bars('Time per month')).toHaveLength(3);
+    expect(rowsOf('Time per month')[1]).toEqual([
+      'Nov 2026', '10 h 0 min', '5 h 0 min', '5 h 0 min', '20 h 0 min',
+    ]);
+  });
+
+  it('DASH-32 offers the values of the three charts as tables', async () => {
+    await openWith(withSeries);
+    expect(rowsOf('Consistency')).toHaveLength(6);
+    expect(rowsOf('Consistency')[2]).toEqual(['Dec 2, 2026', '1 h 0 min']);
+    expect(rowsOf('Time per day')[0]).toEqual(['Date', 'Coding', 'AI coding', 'Other time', 'Total']);
+    expect(rowsOf('Time per day')[5]).toEqual([
+      'Dec 5, 2026', '2 h 0 min', '1 h 0 min', '1 h 0 min', '4 h 0 min',
+    ]);
+    expect(rowsOf('AI and human added lines')).toEqual([
+      ['Author', 'Lines', 'Share'],
+      ['AI', '300', '75%'],
+      ['Human', '100', '25%'],
+    ]);
+  });
+
+  it('DASH-32 reaches every table from the keyboard', async () => {
+    await openWith(withSeries);
+    const summaries = [...document.querySelectorAll('summary')];
+    expect(summaries.map((s) => s.textContent)).toEqual([
+      'View data: Consistency',
+      'View data: Time per day',
+      'View data: AI and human added lines',
+    ]);
+    const reached = new Set<Element>();
+    for (let i = 0; i < 30 && reached.size < 3; i += 1) {
+      await userEvent.tab();
+      if (summaries.includes(document.activeElement as HTMLElement)) reached.add(document.activeElement!);
+    }
+    expect(reached.size).toBe(3);
   });
 });
