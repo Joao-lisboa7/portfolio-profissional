@@ -81,6 +81,8 @@ class FakeWakatime implements AutoCloseable {
                     + "\",\"timezone\":\"" + timezone + "\"}}}";
         } else if (path.endsWith("/summaries")) {
             body = summaries(query);
+        } else if (path.contains("/stats/")) {
+            body = "{\"data\":{\"status\":\"ok\",\"is_up_to_date\":true}}";
         } else {
             status = 404;
         }

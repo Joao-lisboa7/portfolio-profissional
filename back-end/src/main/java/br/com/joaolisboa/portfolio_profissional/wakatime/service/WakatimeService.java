@@ -100,7 +100,7 @@ public class WakatimeService {
             days.addAll(client.summaries(from, to.isAfter(today) ? today : to));
         }
         Instant now = clock.instant();
-        return StatisticsAggregator.aggregate(range, days, now, publicNames);
+        return StatisticsAggregator.aggregate(range, days, now, publicNames, client.syncing(range));
     }
 
     /** Estado de um período; só é lido e escrito com o lock do próprio objeto. */

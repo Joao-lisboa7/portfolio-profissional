@@ -5,6 +5,8 @@ import br.com.joaolisboa.portfolio_profissional.wakatime.dto.Range;
 import br.com.joaolisboa.portfolio_profissional.wakatime.dto.StatisticsResponse;
 
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -19,11 +21,16 @@ final class StatisticsAggregator {
 
     private static final int MAX_LANGUAGES = 7;
     private static final int MAX_PROJECTS = 8;
+    private static final int HEATMAP_DAYS = 365;
 
     private StatisticsAggregator() {
     }
 
-    static StatisticsResponse aggregate(Range range, List<Day> days, Instant updatedAt, Set<String> publicNames) {
+    /** Os dias são todos os do período, e o mais recente é hoje no fuso da conta. */
+    static StatisticsResponse aggregate(Range range, List<Day> unordered, Instant updatedAt, Set<String> publicNames,
+                                        boolean syncing) {
+        List<Day> days = unordered.stream().sorted(Comparator.comparing(Day::date)).toList();
+        List<StatisticsResponse.DailyPoint> daily = daily(days);
         double total = days.stream().mapToDouble(Day::totalSeconds).sum();
         int activeDays = (int) days.stream().filter(d -> d.totalSeconds() > 0).count();
         double average = activeDays == 0 ? 0 : total / activeDays;
@@ -36,18 +43,87 @@ final class StatisticsAggregator {
                 .orElse(null);
 
         return new StatisticsResponse(
-                range.value(), updatedAt.toString(), false, false,
+                range.value(), updatedAt.toString(), false, syncing,
                 new StatisticsResponse.Overview(Math.round(total), Math.round(average), activeDays, days.size(),
-                        0, 0, topProject),
+                        currentStreak(days), longestStreak(days), topProject),
                 new StatisticsResponse.Ai(false, 0, 0, null, 0, List.of()),
                 languages(sum(days, Day::languages)),
                 projects,
                 List.of(),
-                List.of(),
-                List.of(),
+                daily.subList(Math.max(0, daily.size() - HEATMAP_DAYS), daily.size()),
+                range == Range.LAST_30_DAYS ? List.of() : monthly(days),
                 new StatisticsResponse.Environment(
                         usage(sum(days, Day::editors)),
                         usage(sum(days, Day::operatingSystems))));
+    }
+
+    /**
+     * Um ponto por dia. Cada série é arredondada sobre o acumulado, não dia a dia: assim a soma dos pontos
+     * fecha exatamente com o total arredondado, sem acumular erro.
+     */
+    private static List<StatisticsResponse.DailyPoint> daily(List<Day> days) {
+        Rounder total = new Rounder();
+        Rounder coding = new Rounder();
+        Rounder ai = new Rounder();
+        return days.stream().map(d -> {
+            long t = total.next(d.totalSeconds());
+            long c = coding.next(d.codingSeconds());
+            long a = ai.next(d.aiCodingSeconds());
+            return new StatisticsResponse.DailyPoint(d.date().toString(), t, c, a, Math.max(0, t - c - a));
+        }).toList();
+    }
+
+    private static final class Rounder {
+        private double sum;
+        private long rounded;
+
+        long next(double seconds) {
+            sum += seconds;
+            long previous = rounded;
+            rounded = Math.round(sum);
+            return rounded - previous;
+        }
+    }
+
+    /** Meses em ordem, somando os pontos diários para que as duas séries fechem entre si. */
+    private static List<StatisticsResponse.MonthlyPoint> monthly(List<Day> days) {
+        Map<String, StatisticsResponse.MonthlyPoint> months = new LinkedHashMap<>();
+        for (StatisticsResponse.DailyPoint d : daily(days)) {
+            String month = YearMonth.from(LocalDate.parse(d.date())).toString();
+            months.merge(month,
+                    new StatisticsResponse.MonthlyPoint(month, d.totalSeconds(), d.codingSeconds(),
+                            d.aiCodingSeconds(), d.otherSeconds()),
+                    (a, b) -> new StatisticsResponse.MonthlyPoint(month,
+                            a.totalSeconds() + b.totalSeconds(),
+                            a.codingSeconds() + b.codingSeconds(),
+                            a.aiCodingSeconds() + b.aiCodingSeconds(),
+                            a.otherSeconds() + b.otherSeconds()));
+        }
+        return List.copyOf(months.values());
+    }
+
+    private static int longestStreak(List<Day> days) {
+        int longest = 0;
+        int run = 0;
+        for (Day day : days) {
+            run = day.totalSeconds() > 0 ? run + 1 : 0;
+            longest = Math.max(longest, run);
+        }
+        return longest;
+    }
+
+    /** Termina hoje, ou ontem enquanto hoje ainda está zerado. */
+    private static int currentStreak(List<Day> days) {
+        int end = days.size() - 1;
+        if (end >= 0 && days.get(end).totalSeconds() <= 0) {
+            end--;
+        }
+        int streak = 0;
+        while (end >= 0 && days.get(end).totalSeconds() > 0) {
+            streak++;
+            end--;
+        }
+        return streak;
     }
 
     /** Segundos por nome em todos os dias, do maior para o menor. */

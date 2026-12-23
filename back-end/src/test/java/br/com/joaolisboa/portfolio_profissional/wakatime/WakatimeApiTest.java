@@ -24,6 +24,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
 import java.util.Base64;
 import java.util.Collections;
 import java.util.HashMap;
@@ -120,7 +121,7 @@ class WakatimeApiTest {
                 .andExpect(jsonPath("$.ai.aiSharePercent").isEmpty())
                 .andExpect(jsonPath("$.ai.tools").isEmpty())
                 .andExpect(jsonPath("$.frameworks").isEmpty())
-                .andExpect(jsonPath("$.daily").isEmpty())
+                .andExpect(jsonPath("$.daily.length()").value(30))
                 .andExpect(jsonPath("$.monthly").isEmpty())
                 .andExpect(jsonPath("$.environment.operatingSystems").isEmpty())
                 .andExpect(jsonPath("$.timeline").doesNotExist())
@@ -251,7 +252,7 @@ class WakatimeApiTest {
             assertEquals(60, response.get().overview().totalSeconds());
         }
 
-        assertEquals(2, wakatime.requests.size(), wakatime.requests.toString());
+        assertEquals(3, wakatime.requests.size(), wakatime.requests.toString());
     }
 
     @Test
@@ -452,6 +453,195 @@ class WakatimeApiTest {
     }
 
     @Test
+    @DisplayName("DASH-13 status diferente de ok, is_up_to_date false ou 202 marcam isSyncing")
+    void marksSyncing() throws Exception {
+        for (var reply : List.of(
+                new FakeWakatime.Reply(200, "{\"data\":{\"status\":\"pending_update\",\"is_up_to_date\":true}}"),
+                new FakeWakatime.Reply(200, "{\"data\":{\"status\":\"ok\",\"is_up_to_date\":false}}"),
+                new FakeWakatime.Reply(202, null),
+                new FakeWakatime.Reply(202, ""))) {
+            wakatime.override = r -> r.contains("/stats/") ? reply : null;
+            api().perform(get("/api/wakatime").param("range", "last_year"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.isSyncing").value(true));
+        }
+        assertTrue(wakatime.requests.contains("/api/v1/users/current/stats/last_year"), wakatime.requests.toString());
+    }
+
+    @Test
+    @DisplayName("DASH-13 status ok e atualizado não marca isSyncing em nenhum período")
+    void notSyncingWhenUpToDate() throws Exception {
+        MockMvc api = api();
+        for (String range : List.of("last_30_days", "last_year", "all_time")) {
+            api.perform(get("/api/wakatime").param("range", range))
+                    .andExpect(jsonPath("$.isSyncing").value(false));
+            assertTrue(wakatime.requests.contains("/api/v1/users/current/stats/" + range));
+        }
+    }
+
+    @Test
+    @DisplayName("DASH-13 falha na chamada de sincronização não derruba os números nem marca isSyncing")
+    void syncFailureIsNotFatal(CapturedOutput output) throws Exception {
+        wakatime.days.put(TODAY, day(60, ""));
+        for (var reply : List.of(
+                new FakeWakatime.Reply(402, "{\"error\":\"waka_test corpo-secreto\"}"),
+                new FakeWakatime.Reply(500, "{\"error\":\"waka_test corpo-secreto\"}"),
+                new FakeWakatime.Reply(200, "nao-json waka_test corpo-secreto"),
+                new FakeWakatime.Reply(200, "{}"))) {
+            wakatime.override = r -> r.contains("/stats/") ? reply : null;
+            api().perform(get("/api/wakatime"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.overview.totalSeconds").value(60))
+                    .andExpect(jsonPath("$.isSyncing").value(false));
+        }
+        assertTrue(output.getAll().contains("sincronização"));
+        assertFalse(output.getAll().contains("waka_test"));
+        assertFalse(output.getAll().contains("corpo-secreto"));
+    }
+
+    @Test
+    @DisplayName("DASH-14 um ponto por dia do calendário, em ordem, com coding, IA e o resto")
+    void sendsDailyPoints() throws Exception {
+        wakatime.days.put(TODAY, day(100, list("categories", "Coding", 60, "AI Coding", 30, "Debugging", 10)));
+        wakatime.days.put(TODAY.minusDays(29), day(50, list("categories", "Coding", 40, "AI Coding", 20)));
+
+        api().perform(get("/api/wakatime"))
+                .andExpect(jsonPath("$.daily.length()").value(30))
+                .andExpect(jsonPath("$.daily[0].date").value("2026-11-22"))
+                .andExpect(jsonPath("$.daily[0].totalSeconds").value(50))
+                .andExpect(jsonPath("$.daily[0].otherSeconds").value(0))
+                .andExpect(jsonPath("$.daily[1].date").value("2026-11-23"))
+                .andExpect(jsonPath("$.daily[1].totalSeconds").value(0))
+                .andExpect(jsonPath("$.daily[29].date").value("2026-12-21"))
+                .andExpect(jsonPath("$.daily[29].codingSeconds").value(60))
+                .andExpect(jsonPath("$.daily[29].aiCodingSeconds").value(30))
+                .andExpect(jsonPath("$.daily[29].otherSeconds").value(10));
+    }
+
+    @Test
+    @DisplayName("DASH-14 os pontos saem ordenados por data mesmo se a WakaTime devolver fora de ordem")
+    void sortsDailyPoints() throws Exception {
+        List<String> items = new ArrayList<>();
+        for (int i = 0; i < 30; i++) {
+            items.add("{\"range\":{\"date\":\"" + TODAY.minusDays(i) + "\"},\"grand_total\":{\"total_seconds\":"
+                    + (i == 0 ? 0 : 1) + "}}");
+        }
+        String body = "{\"data\":[" + String.join(",", items) + "]}";
+        wakatime.override = r -> r.contains("summaries") ? new FakeWakatime.Reply(200, body) : null;
+
+        api().perform(get("/api/wakatime"))
+                .andExpect(jsonPath("$.daily[0].date").value("2026-11-22"))
+                .andExpect(jsonPath("$.daily[29].date").value("2026-12-21"))
+                .andExpect(jsonPath("$.overview.currentStreak").value(29));
+    }
+
+    @Test
+    @DisplayName("DASH-14 janela do heatmap: 1 ano inteiro; em tudo, só os últimos 365 dias")
+    void limitsHeatmapWindow() throws Exception {
+        wakatime.startDate = "2024-12-01";
+        for (String range : List.of("last_year", "all_time")) {
+            api().perform(get("/api/wakatime").param("range", range))
+                    .andExpect(jsonPath("$.daily.length()").value(365))
+                    .andExpect(jsonPath("$.daily[0].date").value("2025-12-22"))
+                    .andExpect(jsonPath("$.daily[364].date").value("2026-12-21"));
+        }
+    }
+
+    @Test
+    @DisplayName("DASH-14 em tudo não há ponto anterior ao primeiro dia com dados")
+    void doesNotInventDaysBeforeStart() throws Exception {
+        api().perform(get("/api/wakatime").param("range", "all_time"))
+                .andExpect(jsonPath("$.daily.length()").value(249))
+                .andExpect(jsonPath("$.daily[0].date").value("2026-04-17"));
+    }
+
+    @Test
+    @DisplayName("DASH-15 last_year e all_time trazem um ponto por mês, em ordem, com todos os dias do período")
+    void sendsMonthlyPoints() throws Exception {
+        wakatime.startDate = "2024-12-01";
+        wakatime.days.put(LocalDate.parse("2024-12-05"), day(10, list("categories", "Coding", 10)));
+        wakatime.days.put(TODAY, day(100, list("categories", "Coding", 60, "AI Coding", 30)));
+        wakatime.days.put(TODAY.minusDays(1), day(100, list("categories", "AI Coding", 100)));
+
+        api().perform(get("/api/wakatime").param("range", "all_time"))
+                .andExpect(jsonPath("$.monthly.length()").value(25))
+                .andExpect(jsonPath("$.monthly[0].month").value("2024-12"))
+                .andExpect(jsonPath("$.monthly[0].totalSeconds").value(10))
+                .andExpect(jsonPath("$.monthly[1].month").value("2025-01"))
+                .andExpect(jsonPath("$.monthly[24].month").value("2026-12"))
+                .andExpect(jsonPath("$.monthly[24].totalSeconds").value(200))
+                .andExpect(jsonPath("$.monthly[24].codingSeconds").value(60))
+                .andExpect(jsonPath("$.monthly[24].aiCodingSeconds").value(130))
+                .andExpect(jsonPath("$.monthly[24].otherSeconds").value(10));
+        api().perform(get("/api/wakatime").param("range", "last_year"))
+                .andExpect(jsonPath("$.monthly.length()").value(13))
+                .andExpect(jsonPath("$.monthly[0].month").value("2025-12"));
+    }
+
+    @Test
+    @DisplayName("DASH-15 last_30_days não traz pontos mensais")
+    void noMonthlyFor30Days() throws Exception {
+        wakatime.days.put(TODAY, day(100, ""));
+        api().perform(get("/api/wakatime")).andExpect(jsonPath("$.monthly").isEmpty());
+    }
+
+    @Test
+    @DisplayName("DASH-02 as somas diária e mensal fecham com o total, mesmo com segundos fracionados")
+    void seriesAddUpToTheTotal() throws Exception {
+        for (int i = 0; i < 90; i++) {
+            wakatime.days.put(TODAY.minusDays(i), day(10.4, ""));
+        }
+        var year = service().statistics(Range.LAST_YEAR);
+        var month = service().statistics(Range.LAST_30_DAYS);
+
+        assertEquals(936, year.overview().totalSeconds());
+        assertEquals(936, year.daily().stream().mapToLong(StatisticsResponse.DailyPoint::totalSeconds).sum());
+        assertEquals(936, year.monthly().stream().mapToLong(StatisticsResponse.MonthlyPoint::totalSeconds).sum());
+        assertEquals(312, month.overview().totalSeconds());
+        assertEquals(312, month.daily().stream().mapToLong(StatisticsResponse.DailyPoint::totalSeconds).sum());
+    }
+
+    @Test
+    @DisplayName("DASH-16 dias ativos, total de dias, sequência atual e maior sequência")
+    void computesStreaks() throws Exception {
+        for (int ago : new int[] {0, 1, 2, 10, 11, 12, 13, 14, 20}) {
+            wakatime.days.put(TODAY.minusDays(ago), day(60, ""));
+        }
+        api().perform(get("/api/wakatime"))
+                .andExpect(jsonPath("$.overview.activeDays").value(9))
+                .andExpect(jsonPath("$.overview.totalDays").value(30))
+                .andExpect(jsonPath("$.overview.currentStreak").value(3))
+                .andExpect(jsonPath("$.overview.longestStreak").value(5));
+    }
+
+    @Test
+    @DisplayName("DASH-16 hoje zerado não quebra a sequência; ontem zerado quebra")
+    void currentStreakToleratesAnEmptyToday() throws Exception {
+        wakatime.days.put(TODAY.minusDays(1), day(60, ""));
+        wakatime.days.put(TODAY.minusDays(2), day(60, ""));
+        assertEquals(2, service().statistics(Range.LAST_30_DAYS).overview().currentStreak());
+
+        wakatime.days.remove(TODAY.minusDays(1));
+        var overview = service().statistics(Range.LAST_30_DAYS).overview();
+        assertEquals(0, overview.currentStreak());
+        assertEquals(1, overview.longestStreak());
+    }
+
+    @Test
+    @DisplayName("DASH-16 as sequências usam todos os dias do período, além da janela do heatmap")
+    void streaksUseTheWholeRange() throws Exception {
+        wakatime.startDate = "2024-12-01";
+        for (int i = 0; i < 400; i++) {
+            wakatime.days.put(TODAY.minusDays(i), day(60, ""));
+        }
+        api().perform(get("/api/wakatime").param("range", "all_time"))
+                .andExpect(jsonPath("$.overview.activeDays").value(400))
+                .andExpect(jsonPath("$.overview.totalDays").value(751))
+                .andExpect(jsonPath("$.overview.currentStreak").value(400))
+                .andExpect(jsonPath("$.overview.longestStreak").value(400));
+    }
+
+    @Test
     @DisplayName("DASH-11 a chave não aparece em corpo, header nem log, em sucesso e em falha")
     void neverExposesTheKey(CapturedOutput output) throws Exception {
         for (String key : List.of("waka_MARCADOR-1234", "waka_sec_MARCADOR-5678")) {
@@ -460,6 +650,7 @@ class WakatimeApiTest {
             wakatime.days.put(TODAY, day(60, ""));
             List<Function<String, FakeWakatime.Reply>> scenarios = List.of(
                     r -> null,
+                    r -> r.contains("/stats/") ? new FakeWakatime.Reply(500, echo) : null,
                     r -> new FakeWakatime.Reply(401, echo),
                     r -> new FakeWakatime.Reply(500, echo),
                     r -> new FakeWakatime.Reply(202, echo),

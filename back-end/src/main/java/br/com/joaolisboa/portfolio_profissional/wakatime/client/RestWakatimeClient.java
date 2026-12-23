@@ -2,8 +2,11 @@ package br.com.joaolisboa.portfolio_profissional.wakatime.client;
 
 import br.com.joaolisboa.portfolio_profissional.wakatime.dto.AccountRange;
 import br.com.joaolisboa.portfolio_profissional.wakatime.dto.Day;
+import br.com.joaolisboa.portfolio_profissional.wakatime.dto.Range;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatusCode;
@@ -24,6 +27,8 @@ import java.util.List;
 
 @Component
 public class RestWakatimeClient implements WakatimeClient {
+
+    private static final Logger log = LoggerFactory.getLogger(RestWakatimeClient.class);
 
     private final RestClient restClient;
     private final String apiKey;
@@ -56,13 +61,38 @@ public class RestWakatimeClient implements WakatimeClient {
         return days.stream().map(RestWakatimeClient::toDay).toList();
     }
 
+    @Override
+    public boolean syncing(Range range) {
+        try {
+            ResponseEntity<StatsBody> response = call(StatsBody.class, "/users/current/stats/{range}", range.value());
+            if (response.getStatusCode().value() == 202) {
+                return true;
+            }
+            StatsData stats = required(required(response.getBody(), "corpo").data(), "data");
+            return (stats.status() != null && !"ok".equals(stats.status()))
+                    || Boolean.FALSE.equals(stats.upToDate());
+        } catch (RuntimeException ex) {
+            // As mensagens daqui e de call() não carregam corpo nem chave.
+            log.warn("Estado de sincronização indisponível ({}): {}", range.value(), ex.getMessage());
+            return false;
+        }
+    }
+
     private <T> T get(Class<T> type, String path, Object... variables) {
+        ResponseEntity<T> response = call(type, path, variables);
+        // 4xx e 5xx são lançados em call(); 202 (ainda calculando) e 3xx também não servem.
+        if (response.getStatusCode().value() != 200) {
+            throw new IllegalStateException("WakaTime respondeu " + response.getStatusCode().value());
+        }
+        return required(response.getBody(), "corpo");
+    }
+
+    private <T> ResponseEntity<T> call(Class<T> type, String path, Object... variables) {
         if (apiKey.isEmpty()) {
             throw new IllegalStateException("WAKATIME_API_KEY ausente");
         }
-        ResponseEntity<T> response;
         try {
-            response = restClient.get().uri(path, variables)
+            return restClient.get().uri(path, variables)
                     .header(HttpHeaders.AUTHORIZATION, authorization())
                     .header(HttpHeaders.ACCEPT, "application/json")
                     .header(HttpHeaders.USER_AGENT, "portfolio-profissional/1.0")
@@ -75,11 +105,6 @@ public class RestWakatimeClient implements WakatimeClient {
             // A mensagem original pode citar o corpo ou o header enviado, e com eles a chave: não é repassada.
             throw new IllegalStateException("Falha na chamada à WakaTime: " + ex.getClass().getSimpleName());
         }
-        // 4xx e 5xx são lançados acima; 202 (ainda calculando) e 3xx também não servem.
-        if (response.getStatusCode().value() != 200) {
-            throw new IllegalStateException("WakaTime respondeu " + response.getStatusCode().value());
-        }
-        return required(response.getBody(), "corpo");
     }
 
     private static <T> T required(T value, String what) {
@@ -135,6 +160,14 @@ public class RestWakatimeClient implements WakatimeClient {
 
     private static double orZero(Double value) {
         return value == null ? 0 : value;
+    }
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    private record StatsBody(StatsData data) {
+    }
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    private record StatsData(String status, @JsonProperty("is_up_to_date") Boolean upToDate) {
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)
