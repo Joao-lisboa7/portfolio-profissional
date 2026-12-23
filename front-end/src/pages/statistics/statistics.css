@@ -37,7 +37,8 @@
   position: relative;
   width: min(100% - 3rem, 72rem);
   margin: 0 auto;
-  padding: clamp(2rem, 5vw, 4rem) 0 5rem;
+  /* The top clears the fixed navbar, about 4.25rem tall. */
+  padding: clamp(5.75rem, 8vw, 7rem) 0 5rem;
 }
 
 /* Stat Cards */
@@ -125,8 +126,21 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
   padding: 0.75rem 0;
   border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.stat-list-row__name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* The values never break; on a narrow card they move under the name. */
+.stat-list-row__values {
+  margin-left: auto;
+  white-space: nowrap;
 }
 
 .stat-list-row:last-child {
@@ -192,10 +206,10 @@
 .heatmap__weekdays,
 .heatmap__week {
   display: grid;
-  grid-template-rows: 1rem repeat(7, 12px);
+  grid-template-rows: 1rem repeat(7, var(--heat-cell, 12px));
   gap: 3px;
   font-size: 0.65rem;
-  line-height: 12px;
+  line-height: var(--heat-cell, 12px);
   color: #a1a1aa;
 }
 
@@ -208,7 +222,7 @@
 }
 
 .heatmap__week {
-  width: 12px;
+  width: var(--heat-cell, 12px);
 }
 
 .heatmap__month {
@@ -217,8 +231,8 @@
 
 .heatmap__cell {
   display: inline-block;
-  width: 12px;
-  height: 12px;
+  width: var(--heat-cell, 12px);
+  height: var(--heat-cell, 12px);
   border-radius: 2px;
   background: var(--stat-heat-0);
 }
@@ -290,4 +304,14 @@
   color: #fcd34d;
   font-size: 0.8rem;
   text-align: center;
+}
+
+/* Narrow windows: the five-column table wraps its text instead of scrolling sideways. */
+@media (max-width: 480px) {
+  .chart-data th,
+  .chart-data td {
+    padding: 0.3rem 0.2rem;
+    font-size: 0.65rem;
+    overflow-wrap: anywhere;
+  }
 }

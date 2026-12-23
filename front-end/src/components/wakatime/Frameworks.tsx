@@ -16,8 +16,8 @@ export function Frameworks({ frameworks }: Pick<Statistics, 'frameworks'>) {
         <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-8">
           {frameworks.map((framework) => (
             <li key={framework.name} className="stat-list-row">
-              <span className="font-mono text-sm text-zinc-300">{framework.name}</span>
-              <span className="text-xs font-mono text-zinc-400">
+              <span className="stat-list-row__name font-mono text-sm text-zinc-300">{framework.name}</span>
+              <span className="stat-list-row__values text-xs font-mono text-zinc-400">
                 {t('statistics.frameworkDays', { count: framework.days })}
               </span>
             </li>

@@ -27,9 +27,9 @@ export function ProjectsList({ items, projects }: ProjectsListProps) {
 
       {items.map((item) => (
         <div key={item.isPrivate ? 'private' : `public-${item.name}`} className="stat-list-row">
-          <span className="flex items-center gap-2 min-w-0 font-mono text-sm text-zinc-300 pr-4">
+          <span className="stat-list-row__name flex items-center gap-2 font-mono text-sm text-zinc-300">
             {item.isPrivate && <Lock size={12} className="shrink-0" aria-hidden="true" />}
-            <span className="truncate">
+            <span className="min-w-0">
               {item.isPrivate ? (
                 t('statistics.privateProjects')
               ) : (
@@ -37,7 +37,7 @@ export function ProjectsList({ items, projects }: ProjectsListProps) {
               )}
             </span>
           </span>
-          <div className="flex items-center gap-2 text-xs font-mono text-zinc-400">
+          <div className="stat-list-row__values flex items-center gap-2 text-xs font-mono text-zinc-400">
             <span>{formatDuration(item.totalSeconds, t)}</span>
             <span className="text-zinc-600">•</span>
             <span className="text-amber-500/90 font-semibold">{item.percent.toFixed(0)}%</span>

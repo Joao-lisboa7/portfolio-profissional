@@ -17,8 +17,8 @@ export function UsageList({ items, emptyMessage }: UsageListProps) {
     <div>
       {items.map((item) => (
         <div key={item.name} className="stat-list-row">
-          <span className="font-mono text-sm text-zinc-300 truncate pr-4">{item.name}</span>
-          <div className="flex items-center gap-2 text-xs font-mono text-zinc-400">
+          <span className="stat-list-row__name font-mono text-sm text-zinc-300">{item.name}</span>
+          <div className="stat-list-row__values flex items-center gap-2 text-xs font-mono text-zinc-400">
             <span>{formatDuration(item.totalSeconds, t)}</span>
             <span className="text-zinc-600">•</span>
             <span className="text-amber-500/90 font-semibold">{item.percent.toFixed(0)}%</span>

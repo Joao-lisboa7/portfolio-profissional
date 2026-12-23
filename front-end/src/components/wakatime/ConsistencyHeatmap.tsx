@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from 'react';
+import { useLayoutEffect, useRef, type CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Statistics } from '@/types/Wakatime';
 import { ChartData } from './ChartData';
@@ -44,6 +44,9 @@ export function ConsistencyHeatmap({ daily, overview }: Pick<Statistics, 'daily'
     i % 2 === 1 ? date(new Date(Date.UTC(2023, 0, 1 + i)), { weekday: 'short' }) : '',
   );
 
+  // Few weeks leave room for bigger cells; a year keeps the small ones to fit a desktop.
+  const cellSize = weeks.length <= 8 ? 28 : weeks.length <= 20 ? 20 : 12;
+
   const title = t('statistics.heatmapHeading');
 
   return (
@@ -72,7 +75,11 @@ export function ConsistencyHeatmap({ daily, overview }: Pick<Statistics, 'daily'
           )}
 
           <div ref={scroller} className="heatmap__scroll" tabIndex={0} role="group" aria-label={t('statistics.heatmapLabel')}>
-            <div className="heatmap" aria-hidden="true">
+            <div
+              className="heatmap"
+              style={{ '--heat-cell': `${cellSize}px` } as CSSProperties}
+              aria-hidden="true"
+            >
               <div className="heatmap__weekdays">
                 <span />
                 {weekdays.map((label, i) => (

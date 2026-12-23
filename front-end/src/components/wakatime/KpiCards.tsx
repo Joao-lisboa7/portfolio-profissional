@@ -48,7 +48,16 @@ export function KpiCards({ overview, ai, projects }: KpiCardsProps) {
       <StatCard
         icon={Target}
         label={t('statistics.focusProject')}
-        value={focus ? <ProjectName name={focus.name} projects={projects} /> : '—'}
+        value={
+          focus ? (
+            // Project names are long and have no spaces: a smaller size keeps them readable.
+            <span className="block text-lg md:text-xl [overflow-wrap:anywhere]">
+              <ProjectName name={focus.name} projects={projects} />
+            </span>
+          ) : (
+            '—'
+          )
+        }
         subtext={focus ? formatDuration(focus.totalSeconds, t) : undefined}
       />
     </div>

@@ -581,4 +581,41 @@ describe('statistics page', () => {
     });
     expect(panel('AI-Assisted Engineering')).toHaveTextContent('No AI tools in this period.');
   });
+
+  // jsdom has no layout: these prove the rules the layout depends on. That nothing overflows
+  // at 360px is proven by captures/statistics-mobile.running.png.
+  it('DASH-33 declares one column for narrow windows and scrolls only the heatmap', async () => {
+    await openWith(withSeries);
+    const grids = [...document.querySelectorAll('main .grid')].filter((grid) =>
+      /grid-cols-/.test(grid.className),
+    );
+    expect(grids.length).toBeGreaterThan(0);
+    for (const grid of grids) expect(grid).toHaveClass('grid-cols-1');
+    expect(document.querySelectorAll('.heatmap__scroll')).toHaveLength(1);
+    expect(document.querySelector('main [class*="overflow-x"]')).toBeNull();
+  });
+
+  it('DASH-33 lets long names wrap instead of cutting them', async () => {
+    await openWith((answer) => {
+      answer.frameworks = [{ name: 'Spring', days: 12 }];
+    });
+    expect(document.querySelector('main .truncate')).toBeNull();
+    for (const row of document.querySelectorAll('.stat-list-row')) {
+      expect(row.querySelector('.stat-list-row__name')).not.toBeNull();
+      expect(row.querySelector('.stat-list-row__values')).not.toBeNull();
+    }
+  });
+
+  it.each([
+    [30, '28px'],
+    [100, '20px'],
+    [365, '12px'],
+  ])('DASH-17 sizes the heatmap cells for a window of %i days', async (days, size) => {
+    await openWith((answer) => {
+      answer.daily = Array.from({ length: days }, (_, i) =>
+        day(new Date(Date.UTC(2026, 0, 1 + i)).toISOString().slice(0, 10), 60),
+      );
+    });
+    expect(document.querySelector<HTMLElement>('.heatmap')!.style.getPropertyValue('--heat-cell')).toBe(size);
+  });
 });
