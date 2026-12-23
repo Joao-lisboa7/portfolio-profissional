@@ -13,7 +13,7 @@ A ordem é back-end e depois front-end, como o usuário pediu (R5), em vez de fa
 
 ## Slices
 
-- [ ] **S1** Contrato novo somado a partir dos resumos diários, com os três períodos - DASH-01..04
+- [x] **S1** Contrato novo somado a partir dos resumos diários, com os três períodos - DASH-01..04
   Where: `wakatime/client`, `wakatime/dto`, `wakatime/service`, `wakatime/controller`
 - [ ] **S2** Cache, falhas sem resultado parcial e estado de sincronização - DASH-05..08
 - [ ] **S3** Privacidade, chave e validade do cache - DASH-09..12
@@ -21,6 +21,7 @@ A ordem é back-end e depois front-end, como o usuário pediu (R5), em vez de fa
 - [ ] **S4** Sincronização, série diária, mensal e sequências - DASH-13..16
 - [ ] **S5** Ferramentas de IA e frameworks - DASH-22, DASH-23
   Antes de fechar: GET real, só com autorização do usuário, que compara o catálogo e devolve apenas rótulos e contagens
+  Calcula também as linhas de IA, a participação e os dias com IA (campos de `ai` que a DASH-19..21 consome)
 - [ ] **S6** Página no contrato novo: seletor, carregando, erro e troca rápida de período - DASH-26..29
   Where: `types/Wakatime.ts`, `services/wakatimeService.ts`, `pages/statistics/**`, `locales/*.json`
 - [ ] **S7** KPIs e donut de IA - DASH-19..21
