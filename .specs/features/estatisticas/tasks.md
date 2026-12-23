@@ -18,8 +18,8 @@ A ordem é back-end e depois front-end, como o usuário pediu (R5), em vez de fa
 - [x] **S2** Cache, falhas sem resultado parcial e estado de sincronização - DASH-05..08
 - [x] **S3** Privacidade, chave e validade do cache - DASH-09..12
   Where: também `.env.example`, `application.properties` e o de teste (só acréscimos)
-- [ ] **S4** Sincronização, série diária, mensal e sequências - DASH-13..16
-- [ ] **S5** Ferramentas de IA e frameworks - DASH-22, DASH-23
+- [x] **S4** Sincronização, série diária, mensal e sequências - DASH-13..16
+- [x] **S5** Ferramentas de IA e frameworks - DASH-22, DASH-23
   Antes de fechar: GET real, só com autorização do usuário, que compara o catálogo e devolve apenas rótulos e contagens
   Calcula também as linhas de IA, a participação e os dias com IA (campos de `ai` que a DASH-19..21 consome)
 - [ ] **S6** Página no contrato novo: seletor, carregando, erro e troca rápida de período - DASH-26..29

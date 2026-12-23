@@ -13,7 +13,9 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.function.Function;
 
 /** Cálculo puro: soma os resumos diários no contrato da página. */
@@ -22,6 +24,8 @@ final class StatisticsAggregator {
     private static final int MAX_LANGUAGES = 7;
     private static final int MAX_PROJECTS = 8;
     private static final int HEATMAP_DAYS = 365;
+    private static final int MAX_FRAMEWORKS = 10;
+    private static final int MIN_FRAMEWORK_DAYS = 3;
 
     private StatisticsAggregator() {
     }
@@ -46,10 +50,10 @@ final class StatisticsAggregator {
                 range.value(), updatedAt.toString(), false, syncing,
                 new StatisticsResponse.Overview(Math.round(total), Math.round(average), activeDays, days.size(),
                         currentStreak(days), longestStreak(days), topProject),
-                new StatisticsResponse.Ai(false, 0, 0, null, 0, List.of()),
+                ai(days),
                 languages(sum(days, Day::languages)),
                 projects,
-                List.of(),
+                frameworks(days),
                 daily.subList(Math.max(0, daily.size() - HEATMAP_DAYS), daily.size()),
                 range == Range.LAST_30_DAYS ? List.of() : monthly(days),
                 new StatisticsResponse.Environment(
@@ -124,6 +128,54 @@ final class StatisticsAggregator {
             end--;
         }
         return streak;
+    }
+
+    /** Linhas somadas sobre os editores de cada dia, a mesma base da lista de ferramentas. */
+    private static StatisticsResponse.Ai ai(List<Day> days) {
+        long aiLines = 0;
+        long humanLines = 0;
+        int aiDays = 0;
+        Map<String, Long> aiLinesByEditor = new LinkedHashMap<>();
+        for (Day day : days) {
+            long today = 0;
+            for (Day.Item editor : day.editors()) {
+                today += editor.aiAdditions();
+                humanLines += editor.humanAdditions();
+                if (editor.aiAdditions() > 0) {
+                    aiLinesByEditor.merge(editor.name(), editor.aiAdditions(), Long::sum);
+                }
+            }
+            aiLines += today;
+            if (today > 0 || day.aiCodingSeconds() > 0) {
+                aiDays++;
+            }
+        }
+        long listed = aiLinesByEditor.values().stream().mapToLong(Long::longValue).sum();
+        List<StatisticsResponse.AiTool> tools = aiLinesByEditor.entrySet().stream()
+                .sorted(Map.Entry.<String, Long>comparingByValue(Comparator.reverseOrder()))
+                .map(e -> new StatisticsResponse.AiTool(e.getKey(), e.getValue(), e.getValue() * 100.0 / listed))
+                .toList();
+        long lines = aiLines + humanLines;
+        Double share = lines == 0 ? null : aiLines * 100.0 / lines;
+        return new StatisticsResponse.Ai(lines > 0, aiLines, humanLines, share, aiDays, tools);
+    }
+
+    /** Dias distintos em que cada tecnologia do catálogo apareceu; abaixo do mínimo, o sinal é fraco demais. */
+    private static List<StatisticsResponse.Framework> frameworks(List<Day> days) {
+        Map<String, Integer> daysByTechnology = new TreeMap<>();
+        for (Day day : days) {
+            day.dependencies().stream()
+                    .map(d -> FrameworkCatalog.recognize(d.name()))
+                    .flatMap(Optional::stream)
+                    .distinct()
+                    .forEach(label -> daysByTechnology.merge(label, 1, Integer::sum));
+        }
+        return daysByTechnology.entrySet().stream()
+                .filter(e -> e.getValue() >= MIN_FRAMEWORK_DAYS)
+                .sorted(Map.Entry.<String, Integer>comparingByValue(Comparator.reverseOrder()))
+                .limit(MAX_FRAMEWORKS)
+                .map(e -> new StatisticsResponse.Framework(e.getKey(), e.getValue()))
+                .toList();
     }
 
     /** Segundos por nome em todos os dias, do maior para o menor. */

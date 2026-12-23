@@ -1,6 +1,6 @@
 # Dashboard de Estatísticas Specification
 
-**Approved**: 2026-12-22 - user: "Pode seguir"
+**Approved**: 2026-12-23 - user: "Sim"
 
 **Status**: approved. Evolui `../statistics/spec.md` (STAT-01..18).
 
@@ -30,6 +30,8 @@ A página `/statistics` mostra números e listas, sem gráficos, e um recrutador
 | N2 | um nome de projeto não autorizado aparecer na resposta ou na página | DASH-09 |
 | N3 | falha ou cálculo em andamento parecer "0 horas" | DASH-08 |
 | N4 | número estimado, de exemplo ou parcial quando a fonte não entregou | DASH-06 |
+- Q14 tecnologias novas no bloco Frameworks, depois da comparação com nomes reais: "Java (Recomendado)" (Bean Validation, Mockito, Jackson) - criteria DASH-23
+- Q15 tecnologia com pouquíssimo uso: "Mínimo de 3 dias (Recomendado)" - criteria DASH-23
 
 ## External behavior
 
@@ -44,6 +46,7 @@ A página `/statistics` mostra números e listas, sem gráficos, e um recrutador
 | `all_time_since_today` returns `range.start_date` (2026-04-17) | sandbox | 2026-12-22 |
 | `ai_model_breakdown[]` has `{name,lines,cost}`, no time or percent | sandbox | 2026-12-22 |
 | `summaries` returns one item per requested day, zeroed for days without data, including days before the account's first data | sandbox | 2026-12-22: 365 itens para 365 dias pedidos (primeiro dado em 2026-04-17); 7 itens zerados para 2024-01-01..07 |
+| Summaries name Java imports without the `org.` prefix (`springframework.web`, `junit.jupiter`, `hibernate.annotations`); no item in any list has a blank name | sandbox | 2026-12-23: 365 dias, 1563 itens de dependências |
 | Auth works with `Basic base64(key)`, `Basic base64(key:)` and `Bearer` for a `waka_` key | sandbox | 2026-12-22 |
 | Each daily summary item has `name`, `total_seconds`, `percent` in languages, projects, editors, operating_systems and dependencies; projects and editors also carry `ai_additions` and `human_additions` | sandbox | 2026-12-22: `summaries` de 2026-12-01 a 12-21 |
 
@@ -121,7 +124,7 @@ A página `/statistics` mostra números e listas, sem gráficos, e um recrutador
 4. **DASH-20** WHERE the range has AI or human added lines the page SHALL show a donut of the two, the days with AI use and a note that AI is used under human review. (muda STAT-17)
 5. **DASH-21** IF the range has no AI or human added lines THEN the page SHALL omit the donut and the AI KPI value SHALL read as unavailable, never 0%.
 6. **DASH-22** The API SHALL list as AI tools only the editors with AI added lines, each with its percent of those lines. (muda STAT-06)
-7. **DASH-23** The API SHALL send as frameworks only dependencies recognised by a curated list, grouped by technology, ranked by days of use, at most 10.
+7. **DASH-23** The API SHALL send as frameworks only dependencies recognised by a curated list, grouped by technology, only those seen on at least 3 days of the range, ranked by days of use, at most 10.
 8. **DASH-24** WHERE a public project matches a portfolio project the page SHALL render its name as a link to that project's card on `/projects`.
 9. **DASH-25** The page SHALL list the top 7 languages plus an "other" item with summed time, up to 8 projects, the frameworks, and a compact card of editors and operating systems, with labels translated in PT and EN. (muda STAT-09, STAT-18)
 10. **DASH-26** WHEN a visitor picks 30 days, 1 year or all time THEN the page SHALL fetch that range, starting on 30 days, with the selector exposed as a radio group with the checked option. (muda STAT-13)

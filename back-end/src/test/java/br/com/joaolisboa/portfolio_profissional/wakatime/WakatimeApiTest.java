@@ -641,6 +641,188 @@ class WakatimeApiTest {
                 .andExpect(jsonPath("$.overview.longestStreak").value(400));
     }
 
+    private static String editor(String name, int seconds, int ai, int human) {
+        return "{\"name\":\"" + name + "\",\"total_seconds\":" + seconds
+                + ",\"ai_additions\":" + ai + ",\"human_additions\":" + human + "}";
+    }
+
+    private static String editors(String... items) {
+        return "\"editors\":[" + String.join(",", items) + "]";
+    }
+
+    private static String dependencies(String... names) {
+        Object[] pairs = new Object[names.length * 2];
+        for (int i = 0; i < names.length; i++) {
+            pairs[2 * i] = names[i];
+            pairs[2 * i + 1] = 1;
+        }
+        return list("dependencies", pairs);
+    }
+
+    @Test
+    @DisplayName("DASH-20 (API) linhas de IA e humanas somadas dos editores, com participação e dias com IA")
+    void sumsAiLines() throws Exception {
+        wakatime.days.put(TODAY, day(100, editors(editor("Claude Code", 60, 200, 0), editor("VS Code", 40, 10, 90))));
+        wakatime.days.put(TODAY.minusDays(1), day(100, editors(editor("VS Code", 100, 0, 100))));
+        wakatime.days.put(TODAY.minusDays(2), day(100, list("categories", "AI Coding", 30)));
+        wakatime.days.put(TODAY.minusDays(3), day(0, editors(editor("Claude Code", 0, 100, 0))));
+
+        api().perform(get("/api/wakatime"))
+                .andExpect(jsonPath("$.ai.hasAiData").value(true))
+                .andExpect(jsonPath("$.ai.aiAdditions").value(310))
+                .andExpect(jsonPath("$.ai.humanAdditions").value(190))
+                .andExpect(jsonPath("$.ai.aiSharePercent").value(62.0))
+                .andExpect(jsonPath("$.ai.aiActiveDays").value(3));
+    }
+
+    @Test
+    @DisplayName("DASH-21 (API) sem linhas a participação é null, mesmo com tempo de AI Coding")
+    void noShareWithoutLines() throws Exception {
+        wakatime.days.put(TODAY, day(100, editors(editor("VS Code", 100, 0, 0))
+                + "," + list("categories", "AI Coding", 30)));
+
+        api().perform(get("/api/wakatime"))
+                .andExpect(jsonPath("$.ai.hasAiData").value(false))
+                .andExpect(jsonPath("$.ai.aiSharePercent").value(nullValue()))
+                .andExpect(jsonPath("$.ai.aiActiveDays").value(1))
+                .andExpect(jsonPath("$.ai.tools").isEmpty());
+    }
+
+    @Test
+    @DisplayName("DASH-22 só editores com linhas de IA, do maior para o menor, com percentual sobre essas linhas")
+    void listsOnlyAiTools() throws Exception {
+        wakatime.days.put(TODAY, day(100, editors(
+                editor("Cursor", 10, 30, 0), editor("VS Code", 90, 0, 500), editor("Claude Code", 0, 50, 0))));
+        wakatime.days.put(TODAY.minusDays(1), day(100, editors(editor("Claude Code", 5, 20, 5))));
+
+        api().perform(get("/api/wakatime"))
+                .andExpect(jsonPath("$.ai.tools.length()").value(2))
+                .andExpect(jsonPath("$.ai.tools[0].name").value("Claude Code"))
+                .andExpect(jsonPath("$.ai.tools[0].aiAdditions").value(70))
+                .andExpect(jsonPath("$.ai.tools[0].percent").value(70.0))
+                .andExpect(jsonPath("$.ai.tools[1].name").value("Cursor"))
+                .andExpect(jsonPath("$.ai.tools[1].percent").value(30.0));
+    }
+
+    private void seenOnDays(int count, String... names) {
+        for (int ago = 0; ago < count; ago++) {
+            wakatime.days.put(TODAY.minusDays(ago), day(1, dependencies(names)));
+        }
+    }
+
+    @Test
+    @DisplayName("DASH-23 agrupa dependências por tecnologia e conta dias distintos, do maior para o menor")
+    void ranksFrameworksByDays() throws Exception {
+        wakatime.days.put(TODAY, day(1, dependencies("org.springframework.boot.SpringApplication",
+                "org.springframework.web.bind.annotation", "react", "br.com.cliente.Segredo")));
+        wakatime.days.put(TODAY.minusDays(1), day(1, dependencies("React-DOM/client", "@cliente/interno",
+                "org.springframework.data", "org.junit.jupiter.api.Test")));
+        wakatime.days.put(TODAY.minusDays(2), day(1, dependencies("react/jsx-runtime", "org.junit.jupiter.api.Test",
+                "org.springframework.boot")));
+        wakatime.days.put(TODAY.minusDays(3), day(1, dependencies("react", "org.junit.jupiter.api.Test")));
+
+        api().perform(get("/api/wakatime"))
+                .andExpect(jsonPath("$.frameworks.length()").value(3))
+                .andExpect(jsonPath("$.frameworks[0].name").value("React"))
+                .andExpect(jsonPath("$.frameworks[0].days").value(4))
+                .andExpect(jsonPath("$.frameworks[?(@.name == 'Spring')].days").value(3))
+                .andExpect(jsonPath("$.frameworks[?(@.name == 'JUnit')].days").value(3))
+                .andExpect(content().string(not(containsStringIgnoringCase("cliente"))))
+                .andExpect(content().string(not(containsString("org."))));
+    }
+
+    @Test
+    @DisplayName("DASH-23 next-themes não conta como Next.js, react-icons não conta como React, nem preact ou nextra")
+    void lookalikePackagesDoNotCount() throws Exception {
+        seenOnDays(3, "next-themes", "react-icons", "react-icons/fa", "preact",
+                "nextra", "vite-plugin-svgr", "expressive-code", "flask_cors");
+
+        api().perform(get("/api/wakatime")).andExpect(jsonPath("$.frameworks").isEmpty());
+    }
+
+    @Test
+    @DisplayName("DASH-23 o catálogo reconhece cada tecnologia prevista no design")
+    void recognisesTheCatalog() throws Exception {
+        List<String> samples = List.of("org.springframework.boot", "jakarta.persistence.Entity", "org.hibernate",
+                "org.junit", "react-dom", "react-router", "@tailwindcss/vite", "vite", "vitest/config",
+                "@radix-ui/react-slot", "react-i18next", "pandas", "numpy", "fastapi", "flask", "django", "express",
+                "next/link", "@angular/core", "vue");
+        for (String sample : samples) {
+            seenOnDays(3, sample);
+            assertEquals(1, service().statistics(Range.LAST_30_DAYS).frameworks().size(), sample);
+        }
+        seenOnDays(3, "jakarta.persistence.Entity");
+        wakatime.days.put(TODAY.minusDays(1), day(1, dependencies("org.hibernate.Session")));
+        var frameworks = service().statistics(Range.LAST_30_DAYS).frameworks();
+        assertEquals(List.of(new StatisticsResponse.Framework("JPA/Hibernate", 3)),
+                frameworks);
+    }
+
+    @Test
+    @DisplayName("DASH-23 imports Java sem org., react-router-dom e @vitejs/plugin-react são reconhecidos")
+    void recognisesRealNames() throws Exception {
+        Map<String, String> samples = Map.of(
+                "springframework.web", "Spring", "junit.jupiter", "JUnit",
+                "hibernate.annotations", "JPA/Hibernate", "react-router-dom", "React Router",
+                "@vitejs/plugin-react", "Vite");
+        for (var sample : samples.entrySet()) {
+            seenOnDays(3, sample.getKey());
+            assertEquals(List.of(new StatisticsResponse.Framework(sample.getValue(), 3)),
+                    service().statistics(Range.LAST_30_DAYS).frameworks(), sample.getKey());
+        }
+    }
+
+    @Test
+    @DisplayName("DASH-23 caminhos node_modules/... não contam")
+    void nodeModulesPathsDoNotCount() throws Exception {
+        seenOnDays(3, "node_modules/react", "node_modules/vite/client",
+                "node_modules/@vitejs/plugin-react", "node_modules/react-router-dom");
+
+        api().perform(get("/api/wakatime")).andExpect(jsonPath("$.frameworks").isEmpty());
+    }
+
+    @Test
+    @DisplayName("DASH-23 no máximo 10 tecnologias, as de mais dias")
+    void limitsFrameworks() throws Exception {
+        seenOnDays(3, "react", "vue", "django", "flask", "express", "next",
+                "pandas", "numpy", "fastapi", "vite", "vitest", "i18next");
+        wakatime.days.put(TODAY.minusDays(3), day(1, dependencies("vitest", "i18next")));
+
+        api().perform(get("/api/wakatime"))
+                .andExpect(jsonPath("$.frameworks.length()").value(10))
+                .andExpect(jsonPath("$.frameworks[0].days").value(4))
+                .andExpect(jsonPath("$.frameworks[1].days").value(4))
+                .andExpect(jsonPath("$.frameworks[2].days").value(3));
+    }
+
+    @Test
+    @DisplayName("DASH-23 tecnologia vista em 2 dias fica fora; em 3 dias distintos, entra")
+    void requiresThreeDistinctDays() throws Exception {
+        wakatime.days.put(TODAY, day(1, dependencies("vue", "django", "django.db", "django/forms")));
+        wakatime.days.put(TODAY.minusDays(10), day(1, dependencies("vue", "django")));
+        wakatime.days.put(TODAY.minusDays(20), day(1, dependencies("vue")));
+
+        api().perform(get("/api/wakatime"))
+                .andExpect(jsonPath("$.frameworks.length()").value(1))
+                .andExpect(jsonPath("$.frameworks[0].name").value("Vue"))
+                .andExpect(jsonPath("$.frameworks[0].days").value(3));
+    }
+
+    @Test
+    @DisplayName("DASH-23 Bean Validation, Mockito e Jackson são reconhecidos")
+    void recognisesValidationMockitoAndJackson() throws Exception {
+        Map<String, String> samples = Map.of(
+                "jakarta.validation.Valid", "Bean Validation",
+                "mockito.Mockito", "Mockito", "org.mockito.junit", "Mockito",
+                "fasterxml.jackson", "Jackson", "com.fasterxml.jackson.annotation", "Jackson",
+                "tools.jackson.databind", "Jackson");
+        for (var sample : samples.entrySet()) {
+            seenOnDays(3, sample.getKey());
+            assertEquals(List.of(new StatisticsResponse.Framework(sample.getValue(), 3)),
+                    service().statistics(Range.LAST_30_DAYS).frameworks(), sample.getKey());
+        }
+    }
+
     @Test
     @DisplayName("DASH-11 a chave não aparece em corpo, header nem log, em sucesso e em falha")
     void neverExposesTheKey(CapturedOutput output) throws Exception {
