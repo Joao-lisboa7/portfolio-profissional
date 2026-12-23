@@ -36,6 +36,11 @@ Perguntas feitas em 2026-12-22, ao planejar esta reorganização:
 - **R3 - contato** (contatos). Pergunta: o que o formulário da página de Contato faz ao enviar? Resposta: "Quero que tenha nessa página um formulário onde a pessoa possa escolher me mandar uma mensagem no whatsapp ou email."
 - **R4 - orquestração** (todas). Pergunta: quem escreve o código das slices? Resposta: "O orquestrador, slice a slice (Recomendado) — Segue a regra da skill: cada slice é construída na janela principal, com uma barreira de testes e um commit por slice. Os subagentes pesquisam, revisam e verificam."
 
+Pedido feito em 2026-12-22, ao disparar o `orq-estatisticas` (vale só para estatisticas; substitui R4 nessa entrega):
+
+- **R5 - escopo e divisão** (estatisticas). Palavras do usuário: "essa página deve ser reformulada aparentando um dashboard, podendo manter os elementos atuais mais relevantes. [...] Veja se o consumo da API atual supre os dados, se não, a api no backend deve ser ajustada após isso o inicio da reformulação frontend e inserção de gráficos. (Se necessário use alguma biblioteca). Passe as informação necessárias para o orquestrador que deve eleger dois subagentes um para o back e outro para o front"
+- **R6 - commits** (estatisticas). Palavras do usuário: "Quando um slice, task, ou spec forem finalizados o agente não deve fazer o commit antes que eu confirme."
+
 ## Posse de arquivos
 
 Cada orquestrador edita só o que é seu. Nos arquivos compartilhados, apenas **acrescenta**: as próprias rotas e as próprias chaves de locale, sob o prefixo da entrega.
