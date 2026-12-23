@@ -9,25 +9,41 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
+import org.springframework.context.annotation.AnnotationConfigApplicationContext;
+import org.springframework.core.env.MapPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
+import java.util.Base64;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.function.Function;
 
 import static br.com.joaolisboa.portfolio_profissional.wakatime.FakeWakatime.day;
 import static br.com.joaolisboa.portfolio_profissional.wakatime.FakeWakatime.list;
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.containsStringIgnoringCase;
+import static org.hamcrest.Matchers.not;
+import static org.hamcrest.Matchers.nullValue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -35,6 +51,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+@ExtendWith(OutputCaptureExtension.class)
 class WakatimeApiTest {
 
     /** 01:00 UTC do dia 22 ainda é dia 21 no fuso da conta (America/Sao_Paulo). */
@@ -53,20 +70,20 @@ class WakatimeApiTest {
     }
 
     private WakatimeService service() {
-        return service("waka_test", "");
+        return service("waka_test", "portfolio, api");
     }
 
-    private WakatimeService service(String key, String privateProjects) {
-        return new WakatimeService(new RestWakatimeClient(wakatime.url(), key), 180, privateProjects, clock);
+    private WakatimeService service(String key, String publicProjects) {
+        return new WakatimeService(new RestWakatimeClient(wakatime.url(), key), 180, 720, publicProjects, clock);
     }
 
-    private MockMvc api(String key, String privateProjects) {
-        var service = service(key, privateProjects);
+    private MockMvc api(String key, String publicProjects) {
+        var service = service(key, publicProjects);
         return MockMvcBuilders.standaloneSetup(new WakatimeController(service)).build();
     }
 
     private MockMvc api() {
-        return api("waka_test", "");
+        return api("waka_test", "portfolio, api");
     }
 
     @Test
@@ -171,7 +188,7 @@ class WakatimeApiTest {
         wakatime.days.put(TODAY, day(0, list("projects", "p1", 10, "p2", 9, "p3", 8, "p4", 7, "p5", 6,
                 "p6", 5, "p7", 4, "p8", 3, "p9", 2, "secret", 1)));
 
-        api("waka_test", "secret").perform(get("/api/wakatime"))
+        api("waka_test", "p1,p2,p3,p4,p5,p6,p7,p8,p9").perform(get("/api/wakatime"))
                 .andExpect(jsonPath("$.projects.length()").value(8))
                 .andExpect(jsonPath("$.projects[6].name").value("p7"))
                 .andExpect(jsonPath("$.projects[7].isPrivate").value(true));
@@ -361,34 +378,143 @@ class WakatimeApiTest {
     }
 
     @Test
-    @DisplayName("DASH-10 projeto ocultado hoje continua sem nome e somado no item isPrivate")
-    void keepsHidingPrivateProjects() throws Exception {
-        wakatime.days.put(TODAY, day(0, list("projects", "Client-Secret-App", 300, "portfolio", 100)));
+    @DisplayName("DASH-09 só publica nome igual a um da lista, sem diferenciar maiúsculas e com a lista aparada")
+    void publishesOnlyAllowedNames() throws Exception {
+        wakatime.days.put(TODAY, day(0, list("projects",
+                "Portfolio", 100, "portfolio-client", 500, "port", 400, "API", 50)));
 
-        api("waka_test", " secret ").perform(get("/api/wakatime"))
-                .andExpect(jsonPath("$.projects[0].name").value("portfolio"))
-                .andExpect(jsonPath("$.projects[1].isPrivate").value(true))
-                .andExpect(jsonPath("$.projects[1].name").isEmpty())
-                .andExpect(jsonPath("$.projects[1].totalSeconds").value(300))
-                .andExpect(jsonPath("$.overview.topProject.name").value("portfolio"))
-                .andExpect(content().string(org.hamcrest.Matchers.not(
-                        org.hamcrest.Matchers.containsStringIgnoringCase("secret"))));
+        api("waka_test", "  PORTFOLIO , api ,, ").perform(get("/api/wakatime"))
+                .andExpect(jsonPath("$.projects.length()").value(3))
+                .andExpect(jsonPath("$.projects[0].name").value("Portfolio"))
+                .andExpect(jsonPath("$.projects[1].name").value("API"))
+                .andExpect(jsonPath("$.overview.topProject.name").value("Portfolio"))
+                .andExpect(content().string(not(containsString("portfolio-client"))))
+                .andExpect(content().string(not(containsString("\"port\""))));
     }
 
     @Test
-    @DisplayName("DASH-12 o cache segue valendo até o TTL e depois busca de novo")
-    void keepsCache() throws Exception {
+    @DisplayName("DASH-09 lista vazia não publica nenhum nome em nenhum período")
+    void emptyListPublishesNothing() throws Exception {
+        wakatime.days.put(TODAY, day(0, list("projects", "alpha-app", 100, "beta-app", 50)));
+        for (String allowed : List.of("", " , ")) {
+            MockMvc api = api("waka_test", allowed);
+            for (String range : List.of("last_30_days", "last_year", "all_time")) {
+                api.perform(get("/api/wakatime").param("range", range))
+                        .andExpect(jsonPath("$.projects.length()").value(1))
+                        .andExpect(jsonPath("$.projects[0].isPrivate").value(true))
+                        .andExpect(jsonPath("$.overview.topProject").isEmpty())
+                        .andExpect(content().string(not(containsString("-app"))));
+            }
+        }
+    }
+
+    @Test
+    @DisplayName("DASH-09 o Spring lê WAKATIME_PUBLIC_PROJECTS e ignora WAKATIME_PRIVATE_PROJECTS")
+    void readsOnlyThePublicList() {
+        LocalDate today = LocalDate.now(ZoneId.of(wakatime.timezone));
+        wakatime.days.put(today, day(0, list("projects", "alpha-app", 100, "beta-app", 50)));
+        for (var properties : List.of(
+                Map.<String, Object>of("WAKATIME_PUBLIC_PROJECTS", "beta-app", "WAKATIME_PRIVATE_PROJECTS", "beta"),
+                Map.<String, Object>of("WAKATIME_PRIVATE_PROJECTS", "beta"))) {
+            try (var context = new AnnotationConfigApplicationContext()) {
+                var all = new HashMap<>(properties);
+                all.put("wakatime.api.base-url", wakatime.url());
+                all.put("wakatime.api.key", "waka_test");
+                context.getEnvironment().getPropertySources().addFirst(new MapPropertySource("test", all));
+                context.register(RestWakatimeClient.class, WakatimeService.class);
+                context.refresh();
+
+                var names = context.getBean(WakatimeService.class).statistics(Range.LAST_30_DAYS).projects()
+                        .stream().map(StatisticsResponse.Project::name).filter(Objects::nonNull).toList();
+
+                assertEquals(properties.containsKey("WAKATIME_PUBLIC_PROJECTS") ? List.of("beta-app") : List.of(),
+                        names);
+            }
+        }
+    }
+
+    @Test
+    @DisplayName("DASH-10 os demais projetos somam tempo e percentual num item isPrivate, sem nome nem rótulo")
+    void groupsEveryOtherProject() throws Exception {
+        wakatime.days.put(TODAY, day(0, list("projects", "portfolio", 100, "client-a", 200)));
+        wakatime.days.put(TODAY.minusDays(1), day(0, list("projects", "client-b", 100)));
+
+        api().perform(get("/api/wakatime"))
+                .andExpect(jsonPath("$.projects.length()").value(2))
+                .andExpect(jsonPath("$.projects[1].isPrivate").value(true))
+                .andExpect(jsonPath("$.projects[1].private").doesNotExist())
+                .andExpect(jsonPath("$.projects[1].name").value(nullValue()))
+                .andExpect(jsonPath("$.projects[1].totalSeconds").value(300))
+                .andExpect(jsonPath("$.projects[1].percent").value(75.0))
+                .andExpect(content().string(containsString("\"isPrivate\":true")))
+                .andExpect(content().string(not(containsString("client"))))
+                .andExpect(content().string(not(containsStringIgnoringCase("privad"))));
+    }
+
+    @Test
+    @DisplayName("DASH-11 a chave não aparece em corpo, header nem log, em sucesso e em falha")
+    void neverExposesTheKey(CapturedOutput output) throws Exception {
+        for (String key : List.of("waka_MARCADOR-1234", "waka_sec_MARCADOR-5678")) {
+            List<String> secrets = List.of(key, base64(key), base64(key + ":"), "MARCADOR");
+            String echo = "{\"error\":\"invalid key " + String.join(" ", secrets) + "\"}";
+            wakatime.days.put(TODAY, day(60, ""));
+            List<Function<String, FakeWakatime.Reply>> scenarios = List.of(
+                    r -> null,
+                    r -> new FakeWakatime.Reply(401, echo),
+                    r -> new FakeWakatime.Reply(500, echo),
+                    r -> new FakeWakatime.Reply(202, echo),
+                    r -> new FakeWakatime.Reply(200, echo),
+                    r -> new FakeWakatime.Reply(200, "nao-json " + echo),
+                    r -> r.contains("summaries")
+                            ? new FakeWakatime.Reply(200, "{\"data\":[{\"grand_total\":{\"total_seconds\":\""
+                                    + key + "\"}}]}")
+                            : null);
+            for (var scenario : scenarios) {
+                wakatime.override = scenario;
+                var response = api(key, "").perform(get("/api/wakatime")).andReturn().getResponse();
+                String sent = response.getContentAsString() + response.getHeaderNames().stream()
+                        .map(h -> h + ": " + response.getHeaders(h)).toList();
+                secrets.forEach(secret -> assertFalse(sent.contains(secret), sent));
+            }
+            secrets.forEach(secret -> assertFalse(output.getAll().contains(secret), "chave no log: " + secret));
+        }
+        assertTrue(output.getAll().contains("Falha ao consultar WakaTime"));
+    }
+
+    @Test
+    @DisplayName("DASH-12 last_30_days é servido do cache até 180 min")
+    void cachesThirtyDaysFor180Minutes() throws Exception {
+        assertCachedFor("last_30_days", 180);
+    }
+
+    @Test
+    @DisplayName("DASH-12 last_year e all_time são servidos do cache até 720 min")
+    void cachesLongRangesFor720Minutes() throws Exception {
+        assertCachedFor("last_year", 720);
+        assertCachedFor("all_time", 720);
+    }
+
+    private void assertCachedFor(String range, int minutes) throws Exception {
         wakatime.days.put(TODAY, day(60, ""));
+        Instant start = clock.now;
         MockMvc api = api();
-        api.perform(get("/api/wakatime")).andExpect(status().isOk());
+        api.perform(get("/api/wakatime").param("range", range)).andExpect(status().isOk());
         int calls = wakatime.requests.size();
 
-        api.perform(get("/api/wakatime")).andExpect(jsonPath("$.overview.totalSeconds").value(60));
+        clock.now = start.plusSeconds(minutes * 60L - 1);
+        api.perform(get("/api/wakatime").param("range", range))
+                .andExpect(jsonPath("$.updatedAt").value(start.toString()));
         assertEquals(calls, wakatime.requests.size());
 
-        clock.now = clock.now.plusSeconds(181 * 60);
-        api.perform(get("/api/wakatime")).andExpect(status().isOk());
+        clock.now = start.plusSeconds(minutes * 60L);
+        api.perform(get("/api/wakatime").param("range", range))
+                .andExpect(jsonPath("$.updatedAt").value(clock.now.toString()));
         assertTrue(wakatime.requests.size() > calls);
+        clock.now = start;
+    }
+
+    private static String base64(String value) {
+        return Base64.getEncoder().encodeToString(value.getBytes(StandardCharsets.UTF_8));
     }
 
     private void assertNothingServed(String range) throws Exception {

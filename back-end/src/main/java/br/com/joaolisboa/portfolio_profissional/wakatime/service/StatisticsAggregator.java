@@ -9,9 +9,10 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
-import java.util.function.Predicate;
 
 /** Cálculo puro: soma os resumos diários no contrato da página. */
 final class StatisticsAggregator {
@@ -22,12 +23,12 @@ final class StatisticsAggregator {
     private StatisticsAggregator() {
     }
 
-    static StatisticsResponse aggregate(Range range, List<Day> days, Instant updatedAt, Predicate<String> isPublic) {
+    static StatisticsResponse aggregate(Range range, List<Day> days, Instant updatedAt, Set<String> publicNames) {
         double total = days.stream().mapToDouble(Day::totalSeconds).sum();
         int activeDays = (int) days.stream().filter(d -> d.totalSeconds() > 0).count();
         double average = activeDays == 0 ? 0 : total / activeDays;
 
-        List<StatisticsResponse.Project> projects = projects(sum(days, Day::projects), isPublic);
+        List<StatisticsResponse.Project> projects = projects(sum(days, Day::projects), publicNames);
         StatisticsResponse.TopProject topProject = projects.stream()
                 .filter(p -> !p.isPrivate())
                 .findFirst()
@@ -86,12 +87,12 @@ final class StatisticsAggregator {
     }
 
     private static List<StatisticsResponse.Project> projects(List<Map.Entry<String, Double>> entries,
-                                                             Predicate<String> isPublic) {
+                                                             Set<String> publicNames) {
         double total = total(entries);
         double hidden = 0;
         List<StatisticsResponse.Project> result = new ArrayList<>();
         for (Map.Entry<String, Double> e : entries) {
-            if (isPublic.test(e.getKey())) {
+            if (publicNames.contains(e.getKey().toLowerCase(Locale.ROOT))) {
                 result.add(new StatisticsResponse.Project(
                         e.getKey(), Math.round(e.getValue()), e.getValue() * 100 / total, false));
             } else {

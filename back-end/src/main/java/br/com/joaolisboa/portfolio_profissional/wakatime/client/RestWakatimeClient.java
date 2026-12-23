@@ -6,10 +6,12 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
 
 import java.net.http.HttpClient;
 import java.nio.charset.StandardCharsets;
@@ -58,13 +60,22 @@ public class RestWakatimeClient implements WakatimeClient {
         if (apiKey.isEmpty()) {
             throw new IllegalStateException("WAKATIME_API_KEY ausente");
         }
-        ResponseEntity<T> response = restClient.get().uri(path, variables)
-                .header(HttpHeaders.AUTHORIZATION, authorization())
-                .header(HttpHeaders.ACCEPT, "application/json")
-                .header(HttpHeaders.USER_AGENT, "portfolio-profissional/1.0")
-                .retrieve()
-                .toEntity(type);
-        // 4xx e 5xx já são lançados pelo RestClient; 202 (ainda calculando) e 3xx também não servem.
+        ResponseEntity<T> response;
+        try {
+            response = restClient.get().uri(path, variables)
+                    .header(HttpHeaders.AUTHORIZATION, authorization())
+                    .header(HttpHeaders.ACCEPT, "application/json")
+                    .header(HttpHeaders.USER_AGENT, "portfolio-profissional/1.0")
+                    .retrieve()
+                    .onStatus(HttpStatusCode::isError, (request, error) -> {
+                        throw new IllegalStateException("WakaTime respondeu " + error.getStatusCode().value());
+                    })
+                    .toEntity(type);
+        } catch (RestClientException | IllegalArgumentException ex) {
+            // A mensagem original pode citar o corpo ou o header enviado, e com eles a chave: não é repassada.
+            throw new IllegalStateException("Falha na chamada à WakaTime: " + ex.getClass().getSimpleName());
+        }
+        // 4xx e 5xx são lançados acima; 202 (ainda calculando) e 3xx também não servem.
         if (response.getStatusCode().value() != 200) {
             throw new IllegalStateException("WakaTime respondeu " + response.getStatusCode().value());
         }

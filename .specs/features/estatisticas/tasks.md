@@ -16,7 +16,7 @@ A ordem é back-end e depois front-end, como o usuário pediu (R5), em vez de fa
 - [x] **S1** Contrato novo somado a partir dos resumos diários, com os três períodos - DASH-01..04
   Where: `wakatime/client`, `wakatime/dto`, `wakatime/service`, `wakatime/controller`
 - [x] **S2** Cache, falhas sem resultado parcial e estado de sincronização - DASH-05..08
-- [ ] **S3** Privacidade, chave e validade do cache - DASH-09..12
+- [x] **S3** Privacidade, chave e validade do cache - DASH-09..12
   Where: também `.env.example`, `application.properties` e o de teste (só acréscimos)
 - [ ] **S4** Sincronização, série diária, mensal e sequências - DASH-13..16
 - [ ] **S5** Ferramentas de IA e frameworks - DASH-22, DASH-23
@@ -38,6 +38,18 @@ Proof: browser captures/statistics-mobile.running.png
 
 ## Handoff
 
+**Pausado em 2026-12-23 a pedido do usuário** ("salve o ponto em que estamos continuo a implementação depois"). S1, S2 e S3 commitadas; próximo passo: S4 (DASH-13..16), depois S5 (back) e S6 a S10 (front).
+
+**Para retomar:** abrir um agente-back novo (`general-purpose`, background) com spec, design, a slice, STATE `## Testing` e as regras: só `wakatime/**`, testes `@Test` (parametrizado não aparece no grep do gate) com `@DisplayName "DASH-.."`, sem API real, sem `.env`, sem git. Revisar o diff, rodar o Slice gate, mostrar ao usuário e parar antes do commit (R6).
+
 **Settled mid-build:** none
-**Dispatched:** revisor a frio do design, returned (review.md)
+
+**Pendências:**
+- DASH-02 só fecha com a S4 (heatmap e timeline saem vazios; sequências em 0; `isSyncing` fixo em false).
+- S5 também calcula os campos de `ai`; antes de fechá-la, pedir autorização para o GET real dos nomes de dependências e conferir se vem item sem nome (hoje isso derruba a busca inteira).
+- O usuário precisa pôr `WAKATIME_PUBLIC_PROJECTS` no `back-end/.env` real; sem isso nenhum nome de projeto aparece.
+- `/statistics` fica quebrada contra este back-end até a S6.
+- O front já tem `node_modules` (`npm ci`); o baseline `validate_tasks.py --execute` passou antes da S1.
+
+**Dispatched:** revisor a frio do design, returned (review.md); agente-back S1, S2 e S3, returned
 **Walked:** none

@@ -18,8 +18,11 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.stream.Collectors;
 
 @Service
 public class WakatimeService {
@@ -30,24 +33,28 @@ public class WakatimeService {
 
     private final WakatimeClient client;
     private final Duration cacheTtl;
-    private final List<String> privateProjects;
+    private final Duration longCacheTtl;
+    private final Set<String> publicNames;
     private final Clock clock;
     private final Map<Range, Entry> cache = new ConcurrentHashMap<>();
 
     @Autowired
     public WakatimeService(WakatimeClient client,
                            @Value("${wakatime.cache.ttl-minutes:180}") long ttlMinutes,
-                           @Value("${WAKATIME_PRIVATE_PROJECTS:}") String privateProjects) {
-        this(client, ttlMinutes, privateProjects, Clock.systemUTC());
+                           @Value("${wakatime.cache.long-ttl-minutes:720}") long longTtlMinutes,
+                           @Value("${WAKATIME_PUBLIC_PROJECTS:}") String publicProjects) {
+        this(client, ttlMinutes, longTtlMinutes, publicProjects, Clock.systemUTC());
     }
 
-    public WakatimeService(WakatimeClient client, long ttlMinutes, String privateProjects, Clock clock) {
+    public WakatimeService(WakatimeClient client, long ttlMinutes, long longTtlMinutes, String publicProjects,
+                           Clock clock) {
         this.client = client;
         this.cacheTtl = Duration.ofMinutes(ttlMinutes);
-        this.privateProjects = Arrays.stream(privateProjects.split(","))
-                .map(p -> p.trim().toLowerCase())
+        this.longCacheTtl = Duration.ofMinutes(longTtlMinutes);
+        this.publicNames = Arrays.stream(publicProjects.split(","))
+                .map(p -> p.trim().toLowerCase(Locale.ROOT))
                 .filter(p -> !p.isEmpty())
-                .toList();
+                .collect(Collectors.toUnmodifiableSet());
         this.clock = clock;
     }
 
@@ -65,7 +72,7 @@ public class WakatimeService {
             if (!now.isBefore(entry.retryAt)) {
                 try {
                     entry.snapshot = fetch(range);
-                    entry.expiresAt = clock.instant().plus(cacheTtl);
+                    entry.expiresAt = clock.instant().plus(range == Range.LAST_30_DAYS ? cacheTtl : longCacheTtl);
                     return entry.snapshot;
                 } catch (RuntimeException ex) {
                     log.error("Falha ao consultar WakaTime ({}): {}", range.value(), ex.getMessage());
@@ -93,12 +100,7 @@ public class WakatimeService {
             days.addAll(client.summaries(from, to.isAfter(today) ? today : to));
         }
         Instant now = clock.instant();
-        return StatisticsAggregator.aggregate(range, days, now, this::isPublic);
-    }
-
-    private boolean isPublic(String name) {
-        String lower = name.toLowerCase();
-        return privateProjects.stream().noneMatch(lower::contains);
+        return StatisticsAggregator.aggregate(range, days, now, publicNames);
     }
 
     /** Estado de um período; só é lido e escrito com o lock do próprio objeto. */
