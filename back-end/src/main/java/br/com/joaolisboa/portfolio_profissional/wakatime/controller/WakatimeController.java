@@ -1,6 +1,7 @@
 package br.com.joaolisboa.portfolio_profissional.wakatime.controller;
 
-import br.com.joaolisboa.portfolio_profissional.wakatime.dto.WakaTimeStatsResponse;
+import br.com.joaolisboa.portfolio_profissional.wakatime.dto.Range;
+import br.com.joaolisboa.portfolio_profissional.wakatime.dto.StatisticsResponse;
 import br.com.joaolisboa.portfolio_profissional.wakatime.service.WakatimeService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -18,11 +19,14 @@ public class WakatimeController {
     }
 
     @GetMapping
-    public ResponseEntity<WakaTimeStatsResponse> getStats(
+    public ResponseEntity<StatisticsResponse> getStats(
             @RequestParam(name = "range", defaultValue = "last_30_days") String range) {
+        Range requested = Range.of(range).orElse(null);
+        if (requested == null) {
+            return ResponseEntity.badRequest().build();
+        }
         try {
-            WakaTimeStatsResponse stats = wakatimeService.getWakaTimeStats(range);
-            return ResponseEntity.ok(stats);
+            return ResponseEntity.ok(wakatimeService.statistics(requested));
         } catch (Exception ex) {
             return ResponseEntity.status(HttpStatus.BAD_GATEWAY).build();
         }

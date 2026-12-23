@@ -1,21 +1,21 @@
 # Statistics (WakaTime) Specification
 
-**Status**: as-built (baseline 2026-12-22). Documenta o comportamento atual do código e o que as specs legadas pediam e o código não faz. Não é uma spec aprovada para build. Evolução: `orq-estatisticas`.
+**Status**: as-built (baseline 2026-12-22). Documenta o comportamento atual do código e o que as specs legadas pediam e o código não faz. Não é uma spec aprovada para build. Evoluída por `../estatisticas/spec.md` (DASH-01..34), implementada em 0d930a2; os critérios abaixo refletem essa entrega.
 
 ## Problem Statement
 
-A página de estatísticas mostra a atividade de programação do WakaTime para demonstrar consistência, stack e uso de IA. O back-end é o BFF: ele consolida três endpoints da WakaTime num contrato próprio. O front-end hoje mostra números e listas, sem os gráficos que a spec legada descrevia.
+A página de estatísticas mostra a atividade de programação do WakaTime para demonstrar consistência, stack e uso de IA. O back-end é o BFF: ele consolida três endpoints da WakaTime num contrato próprio. O BFF agrega os resumos diários da WakaTime e o front-end mostra um dashboard com gráficos.
 
 ## Goals
 
-- [x] Expor `GET /api/wakatime?range=last_30_days|all_time` sem vazar a chave.
-- [ ] Apresentar os dados com gráficos e leitura rápida para recrutadores (gap, ver abaixo).
+- [x] Expor `GET /api/wakatime?range=last_30_days|last_year|all_time` sem vazar a chave.
+- [x] Apresentar os dados com gráficos e leitura rápida para recrutadores.
 
 ## Out of Scope
 
 | Feature | Reason |
 | ------- | ------ |
-| Novos gráficos e layout | Pertence ao `orq-estatisticas` |
+| Regras detalhadas do dashboard | Estão em `../estatisticas/spec.md` |
 
 ## Must never
 
@@ -28,11 +28,7 @@ A página de estatísticas mostra a atividade de programação do WakaTime para 
 
 | Behavior relied on | Verified by | Evidence |
 | --- | --- | --- |
-| `GET /users/current/stats/{range}` returns `data` with `human_readable_total`, `total_seconds`, `daily_average`, `days_including_holidays`, `languages[]`, `projects[]`, `editors[]`, `operating_systems[]`, and `ai_additions`/`human_additions`... | assumed | blocks: `orq-estatisticas` confirma com uma chamada sandbox (curl com a chave do `.env`) antes do Specify dele |
-| `stats/all_time` may answer `202` while processing | assumed | blocks: idem |
-| `GET /users/current/summaries?start&end` accepts at most ~31 days per call (the code chunks by 30 days) | assumed | blocks: idem |
-| `GET /users/current/insights/ai_days/{range}` returns `data.total_days` | assumed | blocks: idem; the code tolerates failure |
-| Keys starting `waka_sec_`/`sec_` use `Bearer`, others `Basic base64(key:)` | assumed | blocks: idem |
+| Endpoints e formatos da WakaTime usados pelo BFF | sandbox | 2026-12-22 e 23, registrados em `../estatisticas/spec.md ## External behavior` |
 
 ## Assumptions & Open Questions
 
@@ -40,7 +36,7 @@ A página de estatísticas mostra a atividade de programação do WakaTime para 
 | --------------------- | -------------- | --------- | ---------- |
 | Spec descreve o código de `main` em 22073c8 | comportamento atual, inclusive defeitos | pedido do usuário (Q1) | y - Q1 delegated |
 
-**Open questions:** blocks - the five `assumed` External behavior rows (stats fields, `202` while processing, summaries window limit, insights `total_days`, Bearer vs Basic auth) stay open until `orq-estatisticas` runs a sandbox call and records what it showed.
+**Open questions:** none.
 
 ## Answers
 
@@ -54,18 +50,18 @@ A página de estatísticas mostra a atividade de programação do WakaTime para 
 
 **Acceptance Criteria**:
 
-1. **STAT-01** WHEN a client calls `GET /api/wakatime` without `range` THEN the API SHALL answer for `last_30_days`.
+1. **STAT-01** WHEN a client calls `GET /api/wakatime` without `range` THEN the API SHALL answer for `last_30_days`, and SHALL answer 400 to a range other than `last_30_days`, `last_year` or `all_time`. (DASH-01, DASH-03)
 2. **STAT-02** The API SHALL send the WakaTime key only in the server-to-WakaTime `Authorization` header and never include it in any response body or header.
-3. **STAT-03** IF `wakatime.api.key` is empty and no cached entry exists THEN the service SHALL throw and the controller SHALL answer HTTP 502.
-4. **STAT-04** WHEN a range was fetched less than `wakatime.cache.ttl-minutes` (default 180) ago THEN the service SHALL return the cached response without calling WakaTime.
-5. **STAT-05** IF a WakaTime call fails THEN the service SHALL return the last cached response for that range, or a degraded response with empty lists and zeroed overview.
-6. **STAT-06** The response SHALL follow the contract `range, updatedAt, overview{totalTimeText,totalSeconds,dailyAverageText,dailyAverageSeconds,activeDays,topProject}, aiMetrics{hasAiData,aiAdditions,aiDeletions,humanAdditions,humanDeletions,aiSharePercent,aiActiveDays,tools[]}, languages[], projects[], timeline[], environment{editors[],operatingSystems[]}`.
-7. **STAT-07** WHEN a project name contains any prefix from `WAKATIME_PRIVATE_PROJECTS` (case-insensitive) THEN the API SHALL omit its name and add its percent to a single `{name:"Projetos Privados", isPrivate:true}` item.
-8. **STAT-08** The API SHALL set `overview.topProject` to the first non-private project, or `null` when none exists.
-9. **STAT-09** The API SHALL return the top 7 languages and sum the rest into `"Outras"`.
+3. **STAT-03** IF `wakatime.api.key` is empty and no snapshot exists THEN the API SHALL answer 502 with no statistics body. (DASH-08)
+4. **STAT-04** WHEN a snapshot is younger than 180 minutes for `last_30_days`, or 720 minutes for the other ranges, THEN the API SHALL serve it without calling WakaTime. (DASH-12)
+5. **STAT-05** IF a WakaTime call fails THEN the API SHALL serve the previous snapshot marked `isStale`, or answer 502 when there is none. (DASH-06, DASH-07, DASH-08)
+6. **STAT-06** The response SHALL follow the contract `range, updatedAt, isStale, isSyncing, overview, ai, languages[], projects[], frameworks[], daily[], timeline[], environment` of `dto/StatisticsResponse.java`. (DASH-02, DASH-13 to DASH-16)
+7. **STAT-07** WHEN a project name is not an entry of `WAKATIME_PUBLIC_PROJECTS` (ignoring case) THEN the API SHALL omit its name and add it to one `isPrivate` item. (DASH-09, DASH-10)
+8. **STAT-08** The API SHALL set `overview.topProject` to the first authorized project, or `null` when none exists. (DASH-09, DASH-34)
+9. **STAT-09** The API SHALL return the top 7 languages and sum the rest into one item flagged `isOther` without a name. (DASH-25)
 10. **STAT-10** The API SHALL compute `aiSharePercent = aiAdditions / (aiAdditions + humanAdditions) × 100`, and 0 when the denominator is 0, and set `hasAiData` to whether that denominator is above 0.
-11. **STAT-11** WHILE `range=last_30_days` the timeline SHALL hold one point per day; WHILE `range=all_time` it SHALL hold one point per `YYYY-MM` for the last 24 months.
-12. **STAT-12** The API SHALL take `aiActiveDays` from insights `total_days`, falling back to counting summary days whose "AI Coding" category is above 0.
+11. **STAT-11** The API SHALL send one daily point per calendar day of the heatmap window and, for `last_year` and `all_time`, a monthly timeline in chronological order. (DASH-14, DASH-15)
+12. **STAT-12** The API SHALL count AI active days from the daily summaries. (DASH-20)
 
 ### P1: Página de estatísticas ⭐ MVP
 
@@ -73,34 +69,34 @@ A página de estatísticas mostra a atividade de programação do WakaTime para 
 
 **Acceptance Criteria**:
 
-1. **STAT-13** The page SHALL start on `last_30_days`, and the "Last 30 days" / "All time" buttons SHALL refetch with the chosen range.
-2. **STAT-14** WHILE a fetch is pending the page SHALL show pulse skeletons (3 cards and one panel).
+1. **STAT-13** The page SHALL start on 30 days and refetch when the visitor picks 30 days, 1 year or all time. (DASH-26, DASH-27)
+2. **STAT-14** WHILE a fetch is pending the page SHALL show skeletons in the shape of the dashboard. (DASH-28)
 3. **STAT-15** IF the fetch fails THEN the page SHALL show `statistics.error` and a retry button that refetches the same range.
-4. **STAT-16** The page SHALL show three KPI cards: total time, daily average, active days (with the top project name as subtext, or `—`).
-5. **STAT-17** WHERE `aiMetrics.hasAiData` is true the page SHALL show the AI panel with the share %, AI and human additions/deletions, and the tools list.
-6. **STAT-18** The page SHALL list up to 8 languages as horizontal bars, up to 8 projects, 6 editors and 6 operating systems, each with time text and rounded percent, and an empty message when a list is empty.
+4. **STAT-16** The page SHALL show four KPI cards: total time, daily average, AI share of added lines and focus project. (DASH-19, DASH-21, DASH-24)
+5. **STAT-17** WHERE the range has AI or human added lines the page SHALL show the AI donut, the days with AI use and the AI tools. (DASH-20, DASH-22)
+6. **STAT-18** The page SHALL list languages, up to 8 projects, the frameworks, editors and operating systems, with an empty message for an empty list. (DASH-23, DASH-25, DASH-31, DASH-34)
 
-**Independent Test**: `back-end/src/test/.../WakatimeServiceTest.java` covers STAT-03 (unnamed by ID).
+**Independent Test**: os testes `DASH-*` de `WakatimeApiTest.java` e `Statistics.test.tsx`.
 
 ## Known gaps
 
-Gaps against the legacy specs (`.specs/archive/legacy-specs/Statistics_Page/01–03`) and defects:
+Gaps do baseline e o que os fechou (entrega até 0d930a2). Os que seguem abertos estão em `../estatisticas/spec.md ## Known gaps`.
 
-| Gap | Evidence | Owner |
+| Gap | Fechado por | Owner |
 | --- | --- | --- |
-| `all_time` timeline built from a `ConcurrentHashMap`: months come out in random order | `WakatimeService.mapResponse` | orq-estatisticas |
-| No charts: AI × human donut, stacked timeline, consistency heatmap (legacy 03 blocks 2 and 5) | `Statistics.tsx` | orq-estatisticas |
-| 3 KPI cards instead of 4; no AI-share KPI; top project has no link to its portfolio card (legacy 03 block 1) | `Statistics.tsx` | orq-estatisticas (link depends on orq-projetos) |
-| `aiMetrics.tools` is a copy of `editors`, not AI tools | `WakatimeService` | orq-estatisticas |
-| "Projetos Privados" has empty `timeText` and seconds are not summed; "Outras" has empty `timeText` | `WakatimeService` | orq-estatisticas |
-| Labels "Projetos Privados"/"Outras" come from the back-end in Portuguese only (AD-003) | `WakatimeService` | orq-estatisticas |
-| No `Cache-Control`, no `isSyncing` for HTTP 202, single TTL for both ranges (legacy 02 §3.4) | `WakatimeController` | orq-estatisticas |
-| No `updatedAt` footer, no stale-data banner (legacy 03 §3) | `Statistics.tsx` | orq-estatisticas |
-| `isPrivate` serializes as `private` (Jackson drops the `is`), so the front-end `isPrivate` is always undefined | `WakaTimeStatsResponse.Project` public field `isPrivate` | orq-estatisticas (confirm with a probe) |
-| Range buttons have `role="radiogroup"` but no `role="radio"`/`aria-checked` | `Statistics.tsx` | orq-estatisticas |
-| `set-state-in-effect` lint error | `Statistics.tsx:32` | orq-estatisticas |
-| `AI +n` and `Human` labels are partially hardcoded | `Statistics.tsx` | orq-estatisticas |
-| `WakatimeAllTimeDTO`/`WakatimeStatsDTO` are unused (the service parses `Map`) | `wakatime/dto` | orq-estatisticas |
+| `all_time` timeline built from a `ConcurrentHashMap`: months come out in random order | DASH-15, S1-S5 | orq-estatisticas |
+| No charts: AI × human donut, stacked timeline, consistency heatmap (legacy 03 blocks 2 and 5) | DASH-17, DASH-18, DASH-20, b87ea56 e 36c1b33 | orq-estatisticas |
+| 3 KPI cards instead of 4; no AI-share KPI; top project has no link to its portfolio card (legacy 03 block 1) | DASH-19, DASH-24, b87ea56 e a6f8d69 | orq-estatisticas (link depends on orq-projetos) |
+| `aiMetrics.tools` is a copy of `editors`, not AI tools | DASH-22 | orq-estatisticas |
+| "Projetos Privados" has empty `timeText` and seconds are not summed; "Outras" has empty `timeText` | DASH-10, DASH-25, DASH-34 | orq-estatisticas |
+| Labels "Projetos Privados"/"Outras" come from the back-end in Portuguese only (AD-003) | DASH-10, DASH-25 | orq-estatisticas |
+| No `Cache-Control`, no `isSyncing` for HTTP 202, single TTL for both ranges (legacy 02 §3.4) | parcial: DASH-12 e DASH-13; `Cache-Control` segue aberto | orq-estatisticas |
+| No `updatedAt` footer, no stale-data banner (legacy 03 §3) | DASH-30, a6f8d69 | orq-estatisticas |
+| `isPrivate` serializes as `private` (Jackson drops the `is`), so the front-end `isPrivate` is always undefined | DASH-10 | orq-estatisticas (confirm with a probe) |
+| Range buttons have `role="radiogroup"` but no `role="radio"`/`aria-checked` | DASH-26 | orq-estatisticas |
+| `set-state-in-effect` lint error | b87ea56 | orq-estatisticas |
+| `AI +n` and `Human` labels are partially hardcoded | DASH-25 | orq-estatisticas |
+| `WakatimeAllTimeDTO`/`WakatimeStatsDTO` are unused (the service parses `Map`) | removidos nesta entrega | orq-estatisticas |
 
 ## Sources
 

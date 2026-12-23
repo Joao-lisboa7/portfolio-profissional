@@ -9,7 +9,7 @@ O que falta para o portfólio ficar completo: cinco entregas, cada uma com um or
 | 1 | Melhoria de UX/UI | `orq-uxui` | `.specs/features/uxui/` | `feat-uxui` | 1 | — |
 | 2 | Frontend de projetos (entregue em 2026-12-22, aguardando merge) | `orq-projetos` | `.specs/features/projetos/` | `feat-projetos` | 2 | slice de base do uxui na `main` |
 | 3 | Página de contatos | `orq-contatos` | `.specs/features/contatos/` | `feat-contatos` | 2 | slice de base do uxui na `main` |
-| 4 | Apresentação dos dados em Estatísticas | `orq-estatisticas` | `.specs/features/estatisticas/` | `feat-estatisticas` | 2 | slice de base do uxui na `main` |
+| 4 | Apresentação dos dados em Estatísticas (entregue em 2026-12-23, aguardando merge) | `orq-estatisticas` | `.specs/features/estatisticas/` | `feat-estatisticas` | 2 | slice de base do uxui na `main` |
 | 5 | Registro/Login | `orq-auth` | `.specs/features/auth/` | `feat-auth` | 3 | modelo de projetos do `orq-projetos` na `main` |
 
 As ondas são uma recomendação. Na onda 1, o `orq-uxui` entrega primeiro a slice de base (tokens, componentes compartilhados e `apiClient` com `VITE_API_URL`) e você faz o merge. Na onda 2, as três páginas rodam em paralelo enquanto o uxui segue polindo Home, About e Experiences. Na onda 3 entra o auth, que protege a escrita do modelo de projetos já evoluído.
@@ -35,6 +35,11 @@ Perguntas feitas em 2026-12-22, ao planejar esta reorganização:
 - **R2 - auth** (auth, projetos). Pergunta: quem cria conta e para quê? Resposta: "Só admin (você) (Recomendado) — Sem cadastro público. Só você faz login, para criar e editar projetos e experiências (os POST/PUT que hoje estão abertos passam a ser protegidos). Os visitantes navegam sem conta."
 - **R3 - contato** (contatos). Pergunta: o que o formulário da página de Contato faz ao enviar? Resposta: "Quero que tenha nessa página um formulário onde a pessoa possa escolher me mandar uma mensagem no whatsapp ou email."
 - **R4 - orquestração** (todas). Pergunta: quem escreve o código das slices? Resposta: "O orquestrador, slice a slice (Recomendado) — Segue a regra da skill: cada slice é construída na janela principal, com uma barreira de testes e um commit por slice. Os subagentes pesquisam, revisam e verificam."
+
+Pedido feito em 2026-12-22, ao disparar o `orq-estatisticas` (vale só para estatisticas; substitui R4 nessa entrega):
+
+- **R5 - escopo e divisão** (estatisticas). Palavras do usuário: "essa página deve ser reformulada aparentando um dashboard, podendo manter os elementos atuais mais relevantes. [...] Veja se o consumo da API atual supre os dados, se não, a api no backend deve ser ajustada após isso o inicio da reformulação frontend e inserção de gráficos. (Se necessário use alguma biblioteca). Passe as informação necessárias para o orquestrador que deve eleger dois subagentes um para o back e outro para o front"
+- **R6 - commits** (estatisticas). Palavras do usuário: "Quando um slice, task, ou spec forem finalizados o agente não deve fazer o commit antes que eu confirme."
 
 ## Posse de arquivos
 

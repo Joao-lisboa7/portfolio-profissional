@@ -5,6 +5,21 @@
   color: #d4d4d8;
   overflow-x: hidden;
   isolation: isolate;
+
+  /* Chart series, checked with the dataviz validator against --stat-surface
+     (dark: lightness, chroma, CVD separation and 3:1 contrast all pass). */
+  --stat-surface: #0f0f11;
+  --stat-ai: #d18b00;
+  --stat-human: #b83232;
+  /* Timeline: hand-written code is the human red, AI coding keeps the AI gold. */
+  --stat-coding: var(--stat-human);
+  --stat-other: #3f7fc4;
+  /* Heatmap: one gold hue, dark to light (validated with --ordinal). */
+  --stat-heat-0: rgba(255, 255, 255, 0.06);
+  --stat-heat-1: #6b4a12;
+  --stat-heat-2: #96650a;
+  --stat-heat-3: #c48608;
+  --stat-heat-4: #f0b429;
 }
 
 .statistics-page__backdrop {
@@ -22,7 +37,8 @@
   position: relative;
   width: min(100% - 3rem, 72rem);
   margin: 0 auto;
-  padding: clamp(2rem, 5vw, 4rem) 0 5rem;
+  /* The top clears the fixed navbar, about 4.25rem tall. */
+  padding: clamp(5.75rem, 8vw, 7rem) 0 5rem;
 }
 
 /* Stat Cards */
@@ -110,8 +126,21 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
   padding: 0.75rem 0;
   border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.stat-list-row__name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* The values never break; on a narrow card they move under the name. */
+.stat-list-row__values {
+  margin-left: auto;
+  white-space: nowrap;
 }
 
 .stat-list-row:last-child {
@@ -145,4 +174,144 @@
 .range-btn--inactive:hover {
   color: #e4e4e7;
   background: rgba(255, 255, 255, 0.05);
+}
+
+/* Seletor de período (radios nativos) */
+.range-option {
+  display: inline-flex;
+  cursor: pointer;
+}
+
+.range-option input:focus-visible + .range-btn {
+  outline: 2px solid #f59e0b;
+  outline-offset: 2px;
+}
+
+/* Heatmap de consistência: só ele rola na horizontal */
+.statistics-page__main .statistics-panel {
+  min-width: 0;
+}
+
+.heatmap__scroll {
+  overflow-x: auto;
+  padding-bottom: 0.5rem;
+}
+
+.heatmap {
+  display: flex;
+  gap: 3px;
+  width: max-content;
+}
+
+.heatmap__weekdays,
+.heatmap__week {
+  display: grid;
+  grid-template-rows: 1rem repeat(7, var(--heat-cell, 12px));
+  gap: 3px;
+  font-size: 0.65rem;
+  line-height: var(--heat-cell, 12px);
+  color: #a1a1aa;
+}
+
+.heatmap__weekdays {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  padding-right: 0.25rem;
+  background: var(--stat-surface);
+}
+
+.heatmap__week {
+  width: var(--heat-cell, 12px);
+}
+
+.heatmap__month {
+  white-space: nowrap;
+}
+
+.heatmap__cell {
+  display: inline-block;
+  width: var(--heat-cell, 12px);
+  height: var(--heat-cell, 12px);
+  border-radius: 2px;
+  background: var(--stat-heat-0);
+}
+
+.heatmap__cell[data-level='1'] { background: var(--stat-heat-1); }
+.heatmap__cell[data-level='2'] { background: var(--stat-heat-2); }
+.heatmap__cell[data-level='3'] { background: var(--stat-heat-3); }
+.heatmap__cell[data-level='4'] { background: var(--stat-heat-4); }
+
+/* Valores dos gráficos em texto */
+.chart-data {
+  margin-top: 0.75rem;
+  font-size: 0.75rem;
+}
+
+.chart-data summary {
+  width: fit-content;
+  cursor: pointer;
+  color: #f59e0b;
+}
+
+.chart-data__scroll {
+  max-height: 16rem;
+  margin-top: 0.5rem;
+  overflow: auto;
+}
+
+.chart-data table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.chart-data th,
+.chart-data td {
+  padding: 0.3rem 0.5rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+  text-align: left;
+  font-weight: 400;
+}
+
+.chart-data thead th {
+  color: #a1a1aa;
+}
+
+.chart-data summary:focus-visible,
+.chart-data__scroll:focus-visible,
+.heatmap__scroll:focus-visible {
+  outline: 2px solid #f59e0b;
+  outline-offset: 2px;
+}
+
+.project-link {
+  color: #fbbf24;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.project-link:focus-visible {
+  outline: 2px solid #f59e0b;
+  outline-offset: -2px;
+}
+
+.statistics-notice {
+  border: 1px solid rgba(217, 119, 6, 0.45);
+  border-radius: 2px;
+  background: rgba(180, 83, 9, 0.12);
+  padding: 0.75rem 1rem;
+  color: #fcd34d;
+  font-size: 0.8rem;
+  text-align: center;
+}
+
+/* Narrow windows: the five-column table wraps its text instead of scrolling sideways. */
+@media (max-width: 480px) {
+  .chart-data th,
+  .chart-data td {
+    padding: 0.3rem 0.2rem;
+    font-size: 0.65rem;
+    overflow-wrap: anywhere;
+  }
 }

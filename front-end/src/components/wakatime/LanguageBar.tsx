@@ -19,14 +19,14 @@ export function LanguageBar({ name, percent, text, rankIndex }: LanguageBarProps
 
   return (
     <div className="language-bar-item group">
-      <div className="flex items-center justify-between mb-1 text-xs">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 mb-1 text-xs">
         <div className="flex items-center gap-2">
           <span className="w-1.5 h-1.5 bg-amber-500 rotate-45 inline-block group-hover:scale-125 transition-transform" />
           <span className="font-cinzel text-sm font-semibold text-zinc-200 tracking-wider group-hover:text-amber-400 transition-colors">
             {name}
           </span>
         </div>
-        <div className="flex items-center gap-2 text-zinc-400 font-mono text-xs">
+        <div className="flex items-center gap-2 ml-auto whitespace-nowrap text-zinc-400 font-mono text-xs">
           <span>{text}</span>
           <span className="text-zinc-600">•</span>
           <span className="text-amber-400/90 font-semibold">{percent.toFixed(1)}%</span>

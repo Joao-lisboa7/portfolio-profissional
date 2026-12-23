@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Box, ExternalLink, Scroll } from 'lucide-react';
 import { LuGithub } from 'react-icons/lu';
@@ -16,9 +16,21 @@ export function ProjectCard({ project }: { project: Project }) {
   const videoId = project.videoUrl && youtubeId(project.videoUrl);
   const cover = project.imageUrl ?? (videoId ? youtubeThumbnail(videoId) : null);
   const inDevelopment = project.status === 'IN_DEVELOPMENT';
+  const anchor = `project-${project.id}`;
+  const cardRef = useRef<HTMLElement>(null);
+
+  // Cards arrive after the navigation, so the browser cannot follow the hash by itself.
+  useEffect(() => {
+    if (window.location.hash === `#${anchor}`) cardRef.current?.scrollIntoView?.();
+  }, [anchor]);
 
   return (
-    <article className={`project-card ${inDevelopment ? 'project-card--in-development' : ''}`}>
+    <article
+      ref={cardRef}
+      id={anchor}
+      // The margin keeps the fixed navbar from covering the card after the scroll.
+      className={`project-card scroll-mt-24 ${inDevelopment ? 'project-card--in-development' : ''}`}
+    >
       <div className="project-card__cover">
         {cover && !imageFailed ? (
           <img
