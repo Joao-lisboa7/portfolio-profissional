@@ -6,6 +6,7 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.ResponseEntity;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
@@ -15,6 +16,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.time.temporal.ChronoUnit;
 import java.util.Base64;
 import java.util.List;
 
@@ -37,30 +39,43 @@ public class RestWakatimeClient implements WakatimeClient {
     @Override
     public AccountRange accountRange() {
         AllTimeBody body = get(AllTimeBody.class, "/users/current/all_time_since_today");
-        AllTimeRange range = body.data().range();
+        AllTimeRange range = required(body.data(), "data").range();
         return new AccountRange(LocalDate.parse(range.startDate()), ZoneId.of(range.timezone()));
     }
 
     @Override
     public List<Day> summaries(LocalDate start, LocalDate end) {
         SummariesBody body = get(SummariesBody.class, "/users/current/summaries?start={start}&end={end}", start, end);
-        return body.data().stream().map(RestWakatimeClient::toDay).toList();
+        List<SummaryDay> days = required(body.data(), "data");
+        long requested = ChronoUnit.DAYS.between(start, end) + 1;
+        if (days.size() != requested) {
+            throw new IllegalStateException("WakaTime devolveu " + days.size() + " dias; pedidos " + requested);
+        }
+        return days.stream().map(RestWakatimeClient::toDay).toList();
     }
 
     private <T> T get(Class<T> type, String path, Object... variables) {
         if (apiKey.isEmpty()) {
-            throw new MissingKeyException();
+            throw new IllegalStateException("WAKATIME_API_KEY ausente");
         }
-        T body = restClient.get().uri(path, variables)
+        ResponseEntity<T> response = restClient.get().uri(path, variables)
                 .header(HttpHeaders.AUTHORIZATION, authorization())
                 .header(HttpHeaders.ACCEPT, "application/json")
                 .header(HttpHeaders.USER_AGENT, "portfolio-profissional/1.0")
                 .retrieve()
-                .body(type);
-        if (body == null) {
-            throw new IllegalStateException("Resposta vazia da WakaTime");
+                .toEntity(type);
+        // 4xx e 5xx já são lançados pelo RestClient; 202 (ainda calculando) e 3xx também não servem.
+        if (response.getStatusCode().value() != 200) {
+            throw new IllegalStateException("WakaTime respondeu " + response.getStatusCode().value());
         }
-        return body;
+        return required(response.getBody(), "corpo");
+    }
+
+    private static <T> T required(T value, String what) {
+        if (value == null) {
+            throw new IllegalStateException("Resposta da WakaTime sem " + what);
+        }
+        return value;
     }
 
     private String authorization() {
@@ -95,9 +110,16 @@ public class RestWakatimeClient implements WakatimeClient {
             return List.of();
         }
         return items.stream()
-                .map(i -> new Day.Item(i.name(), orZero(i.totalSeconds()),
+                .map(i -> new Day.Item(named(i), orZero(i.totalSeconds()),
                         (long) orZero(i.aiAdditions()), (long) orZero(i.humanAdditions())))
                 .toList();
+    }
+
+    private static String named(SummaryItem item) {
+        if (item.name() == null || item.name().isBlank()) {
+            throw new IllegalStateException("Item sem nome na resposta da WakaTime");
+        }
+        return item.name();
     }
 
     private static double orZero(Double value) {

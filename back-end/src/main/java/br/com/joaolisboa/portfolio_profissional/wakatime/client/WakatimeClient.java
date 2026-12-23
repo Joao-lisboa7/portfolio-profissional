@@ -12,10 +12,4 @@ public interface WakatimeClient {
     AccountRange accountRange();
 
     List<Day> summaries(LocalDate start, LocalDate end);
-
-    class MissingKeyException extends IllegalStateException {
-        public MissingKeyException() {
-            super("WAKATIME_API_KEY ausente");
-        }
-    }
 }

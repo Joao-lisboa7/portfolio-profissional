@@ -15,7 +15,7 @@ A ordem é back-end e depois front-end, como o usuário pediu (R5), em vez de fa
 
 - [x] **S1** Contrato novo somado a partir dos resumos diários, com os três períodos - DASH-01..04
   Where: `wakatime/client`, `wakatime/dto`, `wakatime/service`, `wakatime/controller`
-- [ ] **S2** Cache, falhas sem resultado parcial e estado de sincronização - DASH-05..08
+- [x] **S2** Cache, falhas sem resultado parcial e estado de sincronização - DASH-05..08
 - [ ] **S3** Privacidade, chave e validade do cache - DASH-09..12
   Where: também `.env.example`, `application.properties` e o de teste (só acréscimos)
 - [ ] **S4** Sincronização, série diária, mensal e sequências - DASH-13..16

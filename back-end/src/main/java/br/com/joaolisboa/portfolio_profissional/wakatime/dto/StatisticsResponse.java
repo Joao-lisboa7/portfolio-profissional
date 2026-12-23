@@ -10,6 +10,12 @@ public record StatisticsResponse(
         List<DailyPoint> daily, List<MonthlyPoint> monthly,
         Environment environment) {
 
+    /** O mesmo snapshot, com o updatedAt original, marcado como desatualizado. */
+    public StatisticsResponse asStale() {
+        return new StatisticsResponse(range, updatedAt, true, isSyncing, overview, ai,
+                languages, projects, frameworks, daily, monthly, environment);
+    }
+
     public record Overview(long totalSeconds, long dailyAverageSeconds, int activeDays, int totalDays,
                            int currentStreak, int longestStreak, TopProject topProject) {
     }

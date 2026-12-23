@@ -12,15 +12,23 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.Function;
 
 /** WakaTime simulada em HTTP local: os testes nunca chamam a API real (AD-006). */
 class FakeWakatime implements AutoCloseable {
 
     private final HttpServer server;
-    final List<String> requests = new ArrayList<>();
+    final List<String> requests = new CopyOnWriteArrayList<>();
     String startDate = "2026-04-17";
     String timezone = "America/Sao_Paulo";
-    boolean failing = false;
+    volatile boolean failing = false;
+    volatile long delayMillis = 0;
+    /** Resposta forçada por requisição; null segue o padrão, e corpo null mantém o corpo padrão. */
+    volatile Function<String, Reply> override = request -> null;
+
+    record Reply(int status, String body) {
+    }
     /** Campos JSON (sem chaves externas) de um dia; os dias ausentes vêm zerados. */
     final Map<LocalDate, String> days = new HashMap<>();
 
@@ -55,17 +63,33 @@ class FakeWakatime implements AutoCloseable {
     private void handle(HttpExchange exchange) throws IOException {
         String path = exchange.getRequestURI().getPath();
         String query = exchange.getRequestURI().getQuery();
-        requests.add(path + (query == null ? "" : "?" + query));
+        String request = path + (query == null ? "" : "?" + query);
+        requests.add(request);
+        try {
+            Thread.sleep(delayMillis);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
         if (failing) {
             send(exchange, 500, "{\"error\":\"boom\"}");
-        } else if (path.endsWith("/all_time_since_today")) {
-            send(exchange, 200, "{\"data\":{\"range\":{\"start_date\":\"" + startDate
-                    + "\",\"timezone\":\"" + timezone + "\"}}}");
-        } else if (path.endsWith("/summaries")) {
-            send(exchange, 200, summaries(query));
-        } else {
-            send(exchange, 404, "{}");
+            return;
         }
+        int status = 200;
+        String body = "{}";
+        if (path.endsWith("/all_time_since_today")) {
+            body = "{\"data\":{\"range\":{\"start_date\":\"" + startDate
+                    + "\",\"timezone\":\"" + timezone + "\"}}}";
+        } else if (path.endsWith("/summaries")) {
+            body = summaries(query);
+        } else {
+            status = 404;
+        }
+        Reply forced = override.apply(request);
+        if (forced != null) {
+            status = forced.status();
+            body = forced.body() == null ? body : forced.body();
+        }
+        send(exchange, status, body);
     }
 
     private String summaries(String query) {

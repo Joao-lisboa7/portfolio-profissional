@@ -26,12 +26,13 @@ public class WakatimeService {
 
     private static final Logger log = LoggerFactory.getLogger(WakatimeService.class);
     private static final int MAX_WINDOW_DAYS = 365;
+    private static final Duration RETRY_DELAY = Duration.ofSeconds(60);
 
     private final WakatimeClient client;
     private final Duration cacheTtl;
     private final List<String> privateProjects;
     private final Clock clock;
-    private final Map<Range, CacheEntry> cache = new ConcurrentHashMap<>();
+    private final Map<Range, Entry> cache = new ConcurrentHashMap<>();
 
     @Autowired
     public WakatimeService(WakatimeClient client,
@@ -50,25 +51,31 @@ public class WakatimeService {
         this.clock = clock;
     }
 
+    /**
+     * Snapshot do período. Lança quando a busca falha e não há snapshot anterior.
+     * Há uma busca por vez em cada período: quem esperou reaproveita o resultado ou a falha dela.
+     */
     public StatisticsResponse statistics(Range range) {
-        CacheEntry cached = cache.get(range);
-        if (cached != null && clock.instant().isBefore(cached.expiresAt())) {
-            return cached.data();
-        }
-        try {
-            StatisticsResponse response = fetch(range);
-            cache.put(range, new CacheEntry(response, clock.instant().plus(cacheTtl)));
-            return response;
-        } catch (WakatimeClient.MissingKeyException ex) {
-            log.error(ex.getMessage());
-            throw ex;
-        } catch (RuntimeException ex) {
-            log.error("Falha ao consultar WakaTime: {}", ex.getMessage());
-            if (cached != null) {
-                return cached.data();
+        Entry entry = cache.computeIfAbsent(range, r -> new Entry());
+        synchronized (entry) {
+            Instant now = clock.instant();
+            if (entry.snapshot != null && now.isBefore(entry.expiresAt)) {
+                return entry.snapshot;
             }
-            // Mantém o comportamento anterior sem snapshot; DASH-08 (S2) troca por 502.
-            return StatisticsAggregator.aggregate(range, List.of(), clock.instant(), this::isPublic);
+            if (!now.isBefore(entry.retryAt)) {
+                try {
+                    entry.snapshot = fetch(range);
+                    entry.expiresAt = clock.instant().plus(cacheTtl);
+                    return entry.snapshot;
+                } catch (RuntimeException ex) {
+                    log.error("Falha ao consultar WakaTime ({}): {}", range.value(), ex.getMessage());
+                    entry.retryAt = clock.instant().plus(RETRY_DELAY);
+                }
+            }
+            if (entry.snapshot == null) {
+                throw new IllegalStateException("Sem dados da WakaTime para " + range.value());
+            }
+            return entry.snapshot.asStale();
         }
     }
 
@@ -94,6 +101,10 @@ public class WakatimeService {
         return privateProjects.stream().noneMatch(lower::contains);
     }
 
-    private record CacheEntry(StatisticsResponse data, Instant expiresAt) {
+    /** Estado de um período; só é lido e escrito com o lock do próprio objeto. */
+    private static final class Entry {
+        private StatisticsResponse snapshot;
+        private Instant expiresAt = Instant.MIN;
+        private Instant retryAt = Instant.MIN;
     }
 }

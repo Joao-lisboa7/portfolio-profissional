@@ -2,6 +2,8 @@ package br.com.joaolisboa.portfolio_profissional.wakatime;
 
 import br.com.joaolisboa.portfolio_profissional.wakatime.client.RestWakatimeClient;
 import br.com.joaolisboa.portfolio_profissional.wakatime.controller.WakatimeController;
+import br.com.joaolisboa.portfolio_profissional.wakatime.dto.Range;
+import br.com.joaolisboa.portfolio_profissional.wakatime.dto.StatisticsResponse;
 import br.com.joaolisboa.portfolio_profissional.wakatime.service.WakatimeService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -16,11 +18,17 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
+import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.Callable;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 
 import static br.com.joaolisboa.portfolio_profissional.wakatime.FakeWakatime.day;
 import static br.com.joaolisboa.portfolio_profissional.wakatime.FakeWakatime.list;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -44,8 +52,16 @@ class WakatimeApiTest {
         wakatime.close();
     }
 
+    private WakatimeService service() {
+        return service("waka_test", "");
+    }
+
+    private WakatimeService service(String key, String privateProjects) {
+        return new WakatimeService(new RestWakatimeClient(wakatime.url(), key), 180, privateProjects, clock);
+    }
+
     private MockMvc api(String key, String privateProjects) {
-        var service = new WakatimeService(new RestWakatimeClient(wakatime.url(), key), 180, privateProjects, clock);
+        var service = service(key, privateProjects);
         return MockMvcBuilders.standaloneSetup(new WakatimeController(service)).build();
     }
 
@@ -209,6 +225,142 @@ class WakatimeApiTest {
     }
 
     @Test
+    @DisplayName("DASH-05 pedidos simultâneos de um período sem cache buscam na WakaTime uma única vez")
+    void fetchesOnceForConcurrentClients() throws Exception {
+        wakatime.delayMillis = 300;
+        wakatime.days.put(TODAY, day(60, ""));
+
+        for (var response : concurrently(service(), 8)) {
+            assertEquals(60, response.get().overview().totalSeconds());
+        }
+
+        assertEquals(2, wakatime.requests.size(), wakatime.requests.toString());
+    }
+
+    @Test
+    @DisplayName("DASH-05 quem esperava uma busca que falhou não repete a chamada")
+    void waitersDoNotRefetchAfterFailure() throws Exception {
+        wakatime.delayMillis = 300;
+        wakatime.failing = true;
+
+        for (var response : concurrently(service(), 8)) {
+            assertThrows(ExecutionException.class, response::get);
+        }
+
+        assertEquals(1, wakatime.requests.size(), wakatime.requests.toString());
+    }
+
+    @Test
+    @DisplayName("DASH-06 status diferente de 200, inclusive 202, descarta a busca inteira")
+    void rejectsNon200() throws Exception {
+        for (String endpoint : List.of("all_time_since_today", "summaries")) {
+            for (int code : new int[] {202, 402, 500}) {
+                wakatime.override = r -> r.contains(endpoint) ? new FakeWakatime.Reply(code, null) : null;
+                assertNothingServed("last_30_days");
+            }
+        }
+    }
+
+    @Test
+    @DisplayName("DASH-06 corpo sem data descarta a busca inteira")
+    void rejectsBodyWithoutData() throws Exception {
+        for (String endpoint : List.of("all_time_since_today", "summaries")) {
+            wakatime.override = r -> r.contains(endpoint) ? new FakeWakatime.Reply(200, "{}") : null;
+            assertNothingServed("last_30_days");
+        }
+    }
+
+    @Test
+    @DisplayName("DASH-06 menos ou mais dias que o pedido descartam a busca inteira")
+    void rejectsWrongDayCount() throws Exception {
+        String one = "{\"range\":{\"date\":\"2026-12-21\"},\"grand_total\":{\"total_seconds\":1}}";
+        for (int count : new int[] {0, 29, 31}) {
+            String body = "{\"data\":[" + String.join(",", Collections.nCopies(count, one)) + "]}";
+            wakatime.override = r -> r.contains("summaries") ? new FakeWakatime.Reply(200, body) : null;
+            assertNothingServed("last_30_days");
+        }
+    }
+
+    @Test
+    @DisplayName("DASH-06 item sem nome descarta a busca inteira")
+    void rejectsNamelessItem() throws Exception {
+        for (String field : List.of("languages", "projects", "editors", "operating_systems", "dependencies",
+                "categories")) {
+            for (String item : List.of("{\"total_seconds\":1}", "{\"name\":\" \",\"total_seconds\":1}")) {
+                wakatime.days.put(TODAY, day(1, "\"" + field + "\":[" + item + "]"));
+                assertNothingServed("last_30_days");
+            }
+        }
+    }
+
+    @Test
+    @DisplayName("DASH-06 uma janela que falha não deixa as outras virarem total parcial")
+    void rejectsPartialWindows() throws Exception {
+        wakatime.startDate = "2024-12-01";
+        wakatime.override = r -> r.contains("start=2025-12-01") ? new FakeWakatime.Reply(500, null) : null;
+
+        assertNothingServed("all_time");
+    }
+
+    @Test
+    @DisplayName("DASH-07 falha com snapshot anterior serve o último dado com isStale e o updatedAt original")
+    void servesStaleSnapshot() throws Exception {
+        wakatime.days.put(TODAY, day(60, ""));
+        MockMvc api = api();
+        api.perform(get("/api/wakatime")).andExpect(jsonPath("$.isStale").value(false));
+
+        clock.now = clock.now.plusSeconds(181 * 60);
+        wakatime.failing = true;
+        for (int i = 0; i < 2; i++) {
+            api.perform(get("/api/wakatime"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.isStale").value(true))
+                    .andExpect(jsonPath("$.overview.totalSeconds").value(60))
+                    .andExpect(jsonPath("$.updatedAt").value("2026-12-22T01:00:00Z"));
+        }
+    }
+
+    @Test
+    @DisplayName("DASH-07 depois de uma falha, 60 s sem nova chamada; depois busca de novo e deixa de ser stale")
+    void waitsBeforeRetryingWithSnapshot() throws Exception {
+        MockMvc api = api();
+        api.perform(get("/api/wakatime"));
+        clock.now = clock.now.plusSeconds(181 * 60);
+        wakatime.failing = true;
+        api.perform(get("/api/wakatime"));
+        wakatime.failing = false;
+        int calls = wakatime.requests.size();
+
+        clock.now = clock.now.plusSeconds(59);
+        api.perform(get("/api/wakatime")).andExpect(jsonPath("$.isStale").value(true));
+        assertEquals(calls, wakatime.requests.size());
+
+        clock.now = clock.now.plusSeconds(1);
+        api.perform(get("/api/wakatime"))
+                .andExpect(jsonPath("$.isStale").value(false))
+                .andExpect(jsonPath("$.updatedAt").value(clock.now.toString()));
+        assertTrue(wakatime.requests.size() > calls);
+    }
+
+    @Test
+    @DisplayName("DASH-08 falha sem snapshot responde 502 sem corpo e espera 60 s só naquele período")
+    void answers502OnFailureWithoutSnapshot() throws Exception {
+        MockMvc api = api();
+        wakatime.failing = true;
+        api.perform(get("/api/wakatime")).andExpect(status().isBadGateway()).andExpect(content().string(""));
+        wakatime.failing = false;
+        int calls = wakatime.requests.size();
+
+        clock.now = clock.now.plusSeconds(59);
+        api.perform(get("/api/wakatime")).andExpect(status().isBadGateway()).andExpect(content().string(""));
+        assertEquals(calls, wakatime.requests.size());
+        api.perform(get("/api/wakatime").param("range", "last_year")).andExpect(status().isOk());
+
+        clock.now = clock.now.plusSeconds(1);
+        api.perform(get("/api/wakatime")).andExpect(status().isOk()).andExpect(jsonPath("$.isStale").value(false));
+    }
+
+    @Test
     @DisplayName("DASH-10 projeto ocultado hoje continua sem nome e somado no item isPrivate")
     void keepsHidingPrivateProjects() throws Exception {
         wakatime.days.put(TODAY, day(0, list("projects", "Client-Secret-App", 300, "portfolio", 100)));
@@ -224,8 +376,8 @@ class WakatimeApiTest {
     }
 
     @Test
-    @DisplayName("DASH-12 o cache segue valendo e, vencido com a WakaTime fora, o último dado é servido")
-    void keepsCacheAndLastData() throws Exception {
+    @DisplayName("DASH-12 o cache segue valendo até o TTL e depois busca de novo")
+    void keepsCache() throws Exception {
         wakatime.days.put(TODAY, day(60, ""));
         MockMvc api = api();
         api.perform(get("/api/wakatime")).andExpect(status().isOk());
@@ -235,11 +387,22 @@ class WakatimeApiTest {
         assertEquals(calls, wakatime.requests.size());
 
         clock.now = clock.now.plusSeconds(181 * 60);
-        wakatime.failing = true;
-        api.perform(get("/api/wakatime"))
-                .andExpect(jsonPath("$.overview.totalSeconds").value(60))
-                .andExpect(jsonPath("$.updatedAt").value("2026-12-22T01:00:00Z"));
+        api.perform(get("/api/wakatime")).andExpect(status().isOk());
         assertTrue(wakatime.requests.size() > calls);
+    }
+
+    private void assertNothingServed(String range) throws Exception {
+        api().perform(get("/api/wakatime").param("range", range))
+                .andExpect(status().isBadGateway())
+                .andExpect(content().string(""));
+    }
+
+    private static List<Future<StatisticsResponse>> concurrently(WakatimeService service, int clients)
+            throws InterruptedException {
+        try (var pool = Executors.newFixedThreadPool(clients)) {
+            Callable<StatisticsResponse> request = () -> service.statistics(Range.LAST_30_DAYS);
+            return pool.invokeAll(Collections.nCopies(clients, request));
+        }
     }
 
     private static final class MovableClock extends Clock {
