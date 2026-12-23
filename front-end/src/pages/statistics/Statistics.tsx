@@ -1,13 +1,14 @@
 import { useTranslation } from 'react-i18next';
 import Navbar from '@/components/navbar/Navbar';
+import { AiDonut } from '@/components/wakatime/AiDonut';
 import { DashboardSkeleton } from '@/components/wakatime/DashboardSkeleton';
+import { KpiCards } from '@/components/wakatime/KpiCards';
 import { LanguageBar } from '@/components/wakatime/LanguageBar';
 import { RangeSelector } from '@/components/wakatime/RangeSelector';
-import { StatCard } from '@/components/wakatime/StatCard';
 import { UsageList } from '@/components/wakatime/UsageList';
 import { formatDuration } from '@/components/wakatime/format';
 import { useStatistics } from './useStatistics';
-import { Clock, TrendingUp, Calendar, Code, FolderGit2, Lock, Monitor, RefreshCw } from 'lucide-react';
+import { Code, FolderGit2, Lock, Monitor, RefreshCw } from 'lucide-react';
 import './statistics.css';
 
 export default function Statistics() {
@@ -49,27 +50,7 @@ export default function Statistics() {
 
         {stats && (
           <div className="space-y-10">
-            {/* KPIs */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              <StatCard
-                icon={Clock}
-                label={t('statistics.totalTime')}
-                value={formatDuration(stats.overview.totalSeconds, t)}
-                subtext={t('statistics.inPeriod')}
-              />
-              <StatCard
-                icon={Calendar}
-                label={t('statistics.dailyAverage')}
-                value={formatDuration(stats.overview.dailyAverageSeconds, t)}
-                subtext={t('statistics.perActiveDay')}
-              />
-              <StatCard
-                icon={TrendingUp}
-                label={t('statistics.activeDays')}
-                value={String(stats.overview.activeDays)}
-                subtext={stats.overview.topProject?.name ?? '—'}
-              />
-            </div>
+            <KpiCards overview={stats.overview} ai={stats.ai} />
 
             {/* AI-Assisted Engineering (condicional) */}
             {stats.ai.hasAiData && (
@@ -77,15 +58,15 @@ export default function Statistics() {
                 <h2 className="font-cinzel text-xl text-zinc-100 font-semibold tracking-wide mb-4">
                   {t('statistics.aiHeading')}
                 </h2>
-                {stats.ai.aiSharePercent !== null && (
-                  <p className="text-zinc-400 text-sm mb-4">
-                    {t('statistics.aiShare', { percent: stats.ai.aiSharePercent.toFixed(0) })}
-                  </p>
-                )}
-                <div className="grid grid-cols-2 gap-4 text-sm">
-                  <div>{t('statistics.aiLines', { lines: stats.ai.aiAdditions })}</div>
-                  <div>{t('statistics.humanLines', { lines: stats.ai.humanAdditions })}</div>
-                </div>
+                <AiDonut
+                  aiLines={stats.ai.aiAdditions}
+                  humanLines={stats.ai.humanAdditions}
+                  aiPercent={stats.ai.aiSharePercent ?? 0}
+                />
+                <p className="text-zinc-300 text-sm mt-4">
+                  {t('statistics.aiActiveDays', { days: stats.ai.aiActiveDays })}
+                </p>
+                <p className="text-zinc-500 text-xs mt-1">{t('statistics.aiNote')}</p>
                 <ul className="mt-4 space-y-2">
                   {stats.ai.tools.map((tool) => (
                     <li key={tool.name} className="flex justify-between text-xs font-mono text-zinc-300">

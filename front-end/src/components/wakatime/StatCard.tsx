@@ -21,7 +21,7 @@ export function StatCard({ icon: Icon, label, value, subtext }: StatCardProps) {
         </span>
       </div>
 
-      <div className="font-cinzel text-2xl md:text-3xl font-bold text-zinc-100 group-hover:text-amber-300 transition-colors tracking-wide my-1">
+      <div className="font-cinzel text-2xl md:text-3xl font-bold text-zinc-100 group-hover:text-amber-300 transition-colors tracking-wide my-1 break-words">
         {value}
       </div>
 

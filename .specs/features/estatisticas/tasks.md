@@ -24,7 +24,7 @@ A ordem é back-end e depois front-end, como o usuário pediu (R5), em vez de fa
   Calcula também as linhas de IA, a participação e os dias com IA (campos de `ai` que a DASH-19..21 consome)
 - [x] **S6** Página no contrato novo: seletor, carregando, erro e troca rápida de período - DASH-26..29
   Where: `types/Wakatime.ts`, `services/wakatimeService.ts`, `pages/statistics/**`, `locales/*.json`
-- [ ] **S7** KPIs e donut de IA - DASH-19..21
+- [x] **S7** KPIs e donut de IA - DASH-19..21
   Where: instala `recharts`; `components/wakatime/chart.tsx`
 - [ ] **S8** Heatmap, timeline empilhada e valores em texto - DASH-17, DASH-18, DASH-32
 - [ ] **S9** Listas, link para o projeto, avisos e vazios - DASH-24, DASH-25, DASH-30, DASH-31

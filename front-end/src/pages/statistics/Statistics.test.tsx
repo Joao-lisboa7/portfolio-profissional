@@ -10,6 +10,8 @@ import type { Statistics, StatisticsRange } from '@/types/Wakatime';
 const STATISTICS_URL = 'http://localhost:8080/api/wakatime';
 const server = setupServer();
 
+// jsdom has no ResizeObserver. Do not stub it: without one Recharts keeps the chart's
+// initialDimension, while an inert stub makes it measure a 0x0 box and draw nothing.
 beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));
 afterEach(() => server.resetHandlers());
 afterAll(() => server.close());
@@ -132,10 +134,6 @@ describe('statistics page', () => {
     expect(screen.getByText('13 h 50 min')).toBeInTheDocument();
     expect(screen.getByText('45 min')).toBeInTheDocument();
     expect(screen.getByText('per active day')).toBeInTheDocument();
-    expect(screen.getByText('14')).toBeInTheDocument();
-    expect(screen.getByText('AI code share: 75%')).toBeInTheDocument();
-    expect(screen.getByText('AI: 300 lines')).toBeInTheDocument();
-    expect(screen.getByText('Human: 100 lines')).toBeInTheDocument();
     expect(screen.getByText('Claude Code')).toBeInTheDocument();
     expect(screen.getByText('Java')).toBeInTheDocument();
     expect(screen.getByText('Other')).toBeInTheDocument();
@@ -187,7 +185,7 @@ describe('statistics page', () => {
     const release = apiHolds();
     await open();
     const loading = screen.getByRole('status', { name: 'Loading statistics' });
-    expect(loading.querySelectorAll('[data-skeleton="kpi"]')).toHaveLength(3);
+    expect(loading.querySelectorAll('[data-skeleton="kpi"]')).toHaveLength(4);
     expect(loading.querySelectorAll('[data-skeleton="panel"]')).toHaveLength(5);
 
     await expect.poll(() => release.has('last_30_days')).toBe(true);
@@ -208,7 +206,7 @@ describe('statistics page', () => {
     await open();
     expect(await screen.findByRole('alert')).toHaveTextContent('Could not load Wakatime metrics');
     expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
-    for (const card of ['Total Time', 'Daily Average', 'Active Days', 'Tech Stack']) {
+    for (const card of ['Total Time', 'Daily Average', 'AI share of lines', 'Focus project', 'Tech Stack']) {
       expect(screen.queryByText(card)).not.toBeInTheDocument();
     }
     expect(skeleton()).not.toBeInTheDocument();
@@ -226,5 +224,72 @@ describe('statistics page', () => {
     await expect.poll(() => release.has('last_30_days')).toBe(true);
     release.get('last_30_days')!();
     expect((await screen.findAllByText('project-last_30_days')).length).toBeGreaterThan(0);
+  });
+
+  /** Serves one answer for every range, opens the page and waits for it. */
+  async function openWith(change: (answer: Statistics) => void = () => {}) {
+    const answer = statistics('last_30_days');
+    change(answer);
+    server.use(http.get(STATISTICS_URL, () => HttpResponse.json(answer)));
+    await open();
+    await screen.findByText('Total Time');
+  }
+
+  const card = (label: string) => screen.getByText(label).closest<HTMLElement>('.stat-card')!;
+  const donut = () => screen.queryByRole('img', { name: 'AI and human added lines' });
+
+  it('DASH-19 shows the four KPI cards', async () => {
+    await openWith();
+    expect(document.querySelectorAll('.stat-card')).toHaveLength(4);
+    expect(card('Total Time')).toHaveTextContent('13 h 50 min');
+    expect(card('Total Time')).toHaveTextContent('14 of 30 days active');
+    expect(card('Daily Average')).toHaveTextContent('45 min');
+    expect(card('Daily Average')).toHaveTextContent('per active day');
+    expect(card('AI share of lines')).toHaveTextContent('75%');
+    expect(card('AI share of lines')).toHaveTextContent('300 AI lines vs 100 human');
+    expect(card('Focus project')).toHaveTextContent('portfolio');
+    expect(card('Focus project')).toHaveTextContent('10 h 0 min');
+  });
+
+  it('DASH-19 shows a dash when no public project is in focus', async () => {
+    await openWith((answer) => {
+      answer.overview.topProject = null;
+    });
+    expect(card('Focus project')).toHaveTextContent('—');
+  });
+
+  it('DASH-20 shows the donut, its values as text, the days with AI and the review note', async () => {
+    await openWith();
+    expect(donut()!.querySelectorAll('.recharts-sector')).toHaveLength(2);
+    const [ai, human] = within(donut()!.parentElement!).getAllByRole('listitem');
+    expect(ai).toHaveTextContent('AI300 lines (75%)');
+    expect(human).toHaveTextContent('Human100 lines (25%)');
+    expect(screen.getByText('Days with AI use: 9')).toBeInTheDocument();
+    expect(screen.getByText('AI is used to move faster, always under human review.')).toBeInTheDocument();
+    expect(screen.getByText('Claude Code')).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'POR' }));
+    const rows = screen.getAllByRole('listitem').map((row) => row.textContent);
+    expect(rows).toContain('IA300 linhas (75%)');
+    expect(rows).toContain('Humano100 linhas (25%)');
+    expect(screen.getByText('Dias com uso de IA: 9')).toBeInTheDocument();
+    expect(screen.getByText('A IA é usada para acelerar, sempre sob revisão humana.')).toBeInTheDocument();
+  });
+
+  it('DASH-21 omits the donut and reads the AI share as unavailable without added lines', async () => {
+    await openWith((answer) => {
+      answer.ai = {
+        hasAiData: false,
+        aiAdditions: 0,
+        humanAdditions: 0,
+        aiSharePercent: null,
+        aiActiveDays: 0,
+        tools: [],
+      };
+    });
+    expect(donut()).not.toBeInTheDocument();
+    expect(screen.queryByText('AI-Assisted Engineering')).not.toBeInTheDocument();
+    expect(card('AI share of lines')).toHaveTextContent('Unavailable');
+    expect(card('AI share of lines')).not.toHaveTextContent('%');
   });
 });

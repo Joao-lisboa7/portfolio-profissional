@@ -5,6 +5,12 @@
   color: #d4d4d8;
   overflow-x: hidden;
   isolation: isolate;
+
+  /* Chart series, checked with the dataviz validator against --stat-surface
+     (dark: lightness, chroma, CVD separation and 3:1 contrast all pass). */
+  --stat-surface: #0f0f11;
+  --stat-ai: #d18b00;
+  --stat-human: #b83232;
 }
 
 .statistics-page__backdrop {
