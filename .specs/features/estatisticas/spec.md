@@ -1,6 +1,6 @@
 # Dashboard de Estatísticas Specification
 
-**Approved**: 2026-12-22 - user: "Sim"
+**Approved**: 2026-12-22 - user: "Pode seguir"
 
 **Status**: approved. Evolui `../statistics/spec.md` (STAT-01..18).
 
@@ -43,6 +43,7 @@ A página `/statistics` mostra números e listas, sem gráficos, e um recrutador
 | Totals differ between endpoints for the same window (stats 76h54 × summaries 93h14) | sandbox | 2026-12-22, causa não investigada |
 | `all_time_since_today` returns `range.start_date` (2026-04-17) | sandbox | 2026-12-22 |
 | `ai_model_breakdown[]` has `{name,lines,cost}`, no time or percent | sandbox | 2026-12-22 |
+| `summaries` returns one item per requested day, zeroed for days without data, including days before the account's first data | sandbox | 2026-12-22: 365 itens para 365 dias pedidos (primeiro dado em 2026-04-17); 7 itens zerados para 2024-01-01..07 |
 | Auth works with `Basic base64(key)`, `Basic base64(key:)` and `Bearer` for a `waka_` key | sandbox | 2026-12-22 |
 | Each daily summary item has `name`, `total_seconds`, `percent` in languages, projects, editors, operating_systems and dependencies; projects and editors also carry `ai_additions` and `human_additions` | sandbox | 2026-12-22: `summaries` de 2026-12-01 a 12-21 |
 

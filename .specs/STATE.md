@@ -114,6 +114,14 @@
 - **Date**: 2026-12-22
 - **Status**: active (AD-014)
 
+### AD-015
+- **Decision**: Gráficos usam o chart do shadcn (Recharts). Enquanto o `orq-uxui` não o promover, o wrapper fica em `components/wakatime/chart.tsx`.
+- **Reason**: Pergunta: como desenhar os gráficos? User: "Chart do shadcn (Recomendado)".
+- **Trade-off**: Uma dependência a mais no bundle.
+- **Scope**: estatisticas, uxui, auth
+- **Date**: 2026-12-22
+- **Status**: active (AD-015)
+
 ## Testing
 
 - **Front-end (testes)**: `cd front-end && npx vitest run --reporter=verbose`. Cada teste é nomeado pelo ID do requisito: `it('PROJ-03 filters cards by category', ...)`. O reporter `verbose` imprime cada nome.
