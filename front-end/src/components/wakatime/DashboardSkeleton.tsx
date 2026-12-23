@@ -18,10 +18,8 @@ export function DashboardSkeleton() {
       <div data-skeleton="panel" className={`h-48 ${block}`} />
       <div data-skeleton="panel" className={`h-80 ${block}`} />
       <div data-skeleton="panel" className={`h-64 ${block}`} />
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div data-skeleton="panel" className={`h-48 ${block}`} />
-        <div data-skeleton="panel" className={`h-48 ${block}`} />
-      </div>
+      <div data-skeleton="panel" className={`h-48 ${block}`} />
+      <div data-skeleton="panel" className={`h-48 ${block}`} />
     </div>
   );
 }

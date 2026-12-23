@@ -151,7 +151,19 @@
     "axisHours": "{{hours}} h",
     "author": "Author",
     "lines": "Lines",
-    "share": "Share"
+    "share": "Share",
+    "editors": "Editors",
+    "frameworks": "Frameworks",
+    "frameworkDays_one": "{{count}} day",
+    "frameworkDays_other": "{{count}} days",
+    "stale": "Showing the last data received: WakaTime did not answer the latest update.",
+    "syncing": "WakaTime is still processing this period; the numbers may change.",
+    "updatedAt": "Updated on {{date}}",
+    "noActivity": "No activity in this period.",
+    "noTimeline": "No time to chart in this period.",
+    "noLanguages": "No languages in this period.",
+    "noFrameworks": "No frameworks in this period.",
+    "noAiTools": "No AI tools in this period."
   },
   "experienceCard": {
     "closeExperience": "Close experience",

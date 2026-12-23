@@ -1,9 +1,10 @@
 import type { LucideIcon } from 'lucide-react';
+import type { ReactNode } from 'react';
 
 interface StatCardProps {
   icon: LucideIcon;
   label: string;
-  value: string;
+  value: ReactNode;
   subtext?: string;
 }
 

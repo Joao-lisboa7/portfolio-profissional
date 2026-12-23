@@ -1,15 +1,19 @@
 import { Calendar, Clock, Sparkles, Target } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import type { Project } from '@/types/Project';
 import type { Statistics } from '@/types/Wakatime';
+import { ProjectName } from './ProjectName';
 import { StatCard } from './StatCard';
 import { formatDuration } from './format';
 
-export function KpiCards({ overview, ai }: Pick<Statistics, 'overview' | 'ai'>) {
+type KpiCardsProps = Pick<Statistics, 'overview' | 'ai'> & { projects: Project[] };
+
+export function KpiCards({ overview, ai, projects }: KpiCardsProps) {
   const { t, i18n } = useTranslation();
   const number = (value: number) => value.toLocaleString(i18n.language);
   // Without added lines there is no share to show, which is not the same as 0%.
   const share = ai.hasAiData ? ai.aiSharePercent : null;
-  const project = overview.topProject;
+  const focus = overview.topProject;
 
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
@@ -44,8 +48,8 @@ export function KpiCards({ overview, ai }: Pick<Statistics, 'overview' | 'ai'>) 
       <StatCard
         icon={Target}
         label={t('statistics.focusProject')}
-        value={project?.name ?? '—'}
-        subtext={project ? formatDuration(project.totalSeconds, t) : undefined}
+        value={focus ? <ProjectName name={focus.name} projects={projects} /> : '—'}
+        subtext={focus ? formatDuration(focus.totalSeconds, t) : undefined}
       />
     </div>
   );

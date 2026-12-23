@@ -151,7 +151,19 @@
     "axisHours": "{{hours}} h",
     "author": "Autoria",
     "lines": "Linhas",
-    "share": "Participação"
+    "share": "Participação",
+    "editors": "Editores",
+    "frameworks": "Frameworks",
+    "frameworkDays_one": "{{count}} dia",
+    "frameworkDays_other": "{{count}} dias",
+    "stale": "Mostrando os últimos dados recebidos: a WakaTime não respondeu à atualização mais recente.",
+    "syncing": "A WakaTime ainda está processando este período; os números podem mudar.",
+    "updatedAt": "Atualizado em {{date}}",
+    "noActivity": "Nenhuma atividade no período.",
+    "noTimeline": "Sem tempo para exibir no gráfico neste período.",
+    "noLanguages": "Nenhuma linguagem no período.",
+    "noFrameworks": "Nenhum framework no período.",
+    "noAiTools": "Nenhuma ferramenta de IA no período."
   },
   "experienceCard": {
     "closeExperience": "Fechar experiência",

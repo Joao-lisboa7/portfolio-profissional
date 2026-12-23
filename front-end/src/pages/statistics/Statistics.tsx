@@ -1,21 +1,30 @@
 import { useTranslation } from 'react-i18next';
 import Navbar from '@/components/navbar/Navbar';
 import { ActivityTimeline } from '@/components/wakatime/ActivityTimeline';
-import { AiDonut } from '@/components/wakatime/AiDonut';
+import { AiPanel } from '@/components/wakatime/AiPanel';
 import { ConsistencyHeatmap } from '@/components/wakatime/ConsistencyHeatmap';
 import { DashboardSkeleton } from '@/components/wakatime/DashboardSkeleton';
+import { EnvironmentCard } from '@/components/wakatime/EnvironmentCard';
+import { Frameworks } from '@/components/wakatime/Frameworks';
 import { KpiCards } from '@/components/wakatime/KpiCards';
-import { LanguageBar } from '@/components/wakatime/LanguageBar';
+import { LanguagesPanel } from '@/components/wakatime/LanguagesPanel';
+import { ProjectsList } from '@/components/wakatime/ProjectsList';
 import { RangeSelector } from '@/components/wakatime/RangeSelector';
-import { UsageList } from '@/components/wakatime/UsageList';
-import { formatDuration } from '@/components/wakatime/format';
+import { usePortfolioProjects } from './usePortfolioProjects';
 import { useStatistics } from './useStatistics';
-import { Code, FolderGit2, Lock, Monitor, RefreshCw } from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
 import './statistics.css';
 
 export default function Statistics() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const projects = usePortfolioProjects();
   const { range, data: stats, isLoading, isError, selectRange, retry } = useStatistics();
+
+  // An instant, not a calendar date: shown in the visitor's own time zone.
+  const updatedAt = (instant: string) =>
+    new Intl.DateTimeFormat(i18n.language, { dateStyle: 'medium', timeStyle: 'short' }).format(
+      new Date(instant),
+    );
 
   return (
     <div className="statistics-page">
@@ -52,113 +61,30 @@ export default function Statistics() {
 
         {stats && (
           <div className="space-y-10">
-            <KpiCards overview={stats.overview} ai={stats.ai} />
+            {stats.isStale && <p role="status" className="statistics-notice">{t('statistics.stale')}</p>}
+            {stats.isSyncing && <p role="status" className="statistics-notice">{t('statistics.syncing')}</p>}
+
+            <KpiCards overview={stats.overview} ai={stats.ai} projects={projects} />
 
             <ConsistencyHeatmap daily={stats.daily} overview={stats.overview} />
 
             <ActivityTimeline range={stats.range} daily={stats.daily} monthly={stats.monthly} />
 
-            {/* AI-Assisted Engineering (condicional) */}
-            {stats.ai.hasAiData && (
-              <div className="statistics-panel">
-                <h2 className="font-cinzel text-xl text-zinc-100 font-semibold tracking-wide mb-4">
-                  {t('statistics.aiHeading')}
-                </h2>
-                <AiDonut
-                  aiLines={stats.ai.aiAdditions}
-                  humanLines={stats.ai.humanAdditions}
-                  aiPercent={stats.ai.aiSharePercent ?? 0}
-                />
-                <p className="text-zinc-300 text-sm mt-4">
-                  {t('statistics.aiActiveDays', { days: stats.ai.aiActiveDays })}
-                </p>
-                <p className="text-zinc-500 text-xs mt-1">{t('statistics.aiNote')}</p>
-                <ul className="mt-4 space-y-2">
-                  {stats.ai.tools.map((tool) => (
-                    <li key={tool.name} className="flex justify-between text-xs font-mono text-zinc-300">
-                      <span>{tool.name}</span>
-                      <span>{tool.percent.toFixed(0)}%</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
+            <AiPanel ai={stats.ai} />
 
-            {/* Stack Técnica */}
-            <div className="statistics-panel">
-              <div className="flex items-center gap-3 mb-5">
-                <Code size={20} className="text-amber-500" />
-                <h2 className="font-cinzel text-xl text-zinc-100 font-semibold tracking-wide">
-                  {t('statistics.techStack')}
-                </h2>
-              </div>
-              <div className="space-y-4">
-                {stats.languages.map((lang, idx) => {
-                  const name = lang.isOther ? t('statistics.other') : (lang.name ?? '');
-                  return (
-                    <LanguageBar
-                      key={lang.isOther ? 'other' : name}
-                      name={name}
-                      percent={lang.percent}
-                      text={formatDuration(lang.totalSeconds, t)}
-                      rankIndex={idx}
-                    />
-                  );
-                })}
-              </div>
-            </div>
+            <LanguagesPanel languages={stats.languages} />
 
-            {/* Projetos & Entregas */}
-            <div className="statistics-panel">
-              <div className="flex items-center gap-3 mb-5">
-                <FolderGit2 size={18} className="text-amber-500" />
-                <h3 className="font-cinzel text-lg text-zinc-100 font-semibold tracking-wide">
-                  {t('statistics.projects')}
-                </h3>
-              </div>
-              <div>
-                {stats.projects.length > 0 ? (
-                  stats.projects.map((proj) => (
-                    <div key={proj.isPrivate ? 'private' : `public-${proj.name}`} className="stat-list-row">
-                      <span className="flex items-center gap-2 min-w-0 font-mono text-sm text-zinc-300 pr-4">
-                        {proj.isPrivate && <Lock size={12} className="shrink-0" aria-hidden="true" />}
-                        <span className="truncate">
-                          {proj.isPrivate ? t('statistics.privateProjects') : proj.name}
-                        </span>
-                      </span>
-                      <div className="flex items-center gap-2 text-xs font-mono text-zinc-400">
-                        <span>{formatDuration(proj.totalSeconds, t)}</span>
-                        <span className="text-zinc-600">•</span>
-                        <span className="text-amber-500/90 font-semibold">{proj.percent.toFixed(0)}%</span>
-                      </div>
-                    </div>
-                  ))
-                ) : (
-                  <p className="text-zinc-500 text-xs font-mono">
-                    {t('statistics.noProjects')}
-                  </p>
-                )}
-              </div>
-            </div>
+            <ProjectsList items={stats.projects} projects={projects} />
 
-            {/* Consistência / Ambiente */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="statistics-panel">
-                <div className="flex items-center gap-3 mb-5">
-                  <Monitor size={18} className="text-amber-500" />
-                  <h3 className="font-cinzel text-lg text-zinc-100 font-semibold tracking-wide">
-                    {t('statistics.environments')}
-                  </h3>
-                </div>
-                <UsageList items={stats.environment.editors} emptyMessage={t('statistics.noEditors')} />
-              </div>
-              <div className="statistics-panel">
-                <h3 className="font-cinzel text-lg text-zinc-100 font-semibold tracking-wide mb-5">
-                  {t('statistics.operatingSystems')}
-                </h3>
-                <UsageList items={stats.environment.operatingSystems} emptyMessage={t('statistics.noOS')} />
-              </div>
-            </div>
+            <Frameworks frameworks={stats.frameworks} />
+
+            <EnvironmentCard environment={stats.environment} />
+
+            <footer className="text-center text-zinc-500 text-xs font-mono">
+              <time dateTime={stats.updatedAt}>
+                {t('statistics.updatedAt', { date: updatedAt(stats.updatedAt) })}
+              </time>
+            </footer>
           </div>
         )}
       </main>

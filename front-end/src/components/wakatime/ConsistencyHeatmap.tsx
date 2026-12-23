@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Statistics } from '@/types/Wakatime';
 import { ChartData } from './ChartData';
+import { EmptyMessage } from './EmptyMessage';
 import { formatCalendarDate, formatDuration, parseCalendarDate } from './format';
 
 /** Level 0 is a day without activity; 1 to 4 are quarters of the busiest day shown. */
@@ -60,57 +61,63 @@ export function ConsistencyHeatmap({ daily, overview }: Pick<Statistics, 'daily'
         <li>{t('statistics.longestStreak', { count: overview.longestStreak })}</li>
       </ul>
 
-      {daily.length < overview.totalDays && (
-        <p className="text-zinc-500 text-xs mb-3">
-          {t('statistics.heatmapWindow', { days: daily.length })}
-        </p>
-      )}
+      {max === 0 ? (
+        <EmptyMessage>{t('statistics.noActivity')}</EmptyMessage>
+      ) : (
+        <>
+          {daily.length < overview.totalDays && (
+            <p className="text-zinc-500 text-xs mb-3">
+              {t('statistics.heatmapWindow', { days: daily.length })}
+            </p>
+          )}
 
-      <div ref={scroller} className="heatmap__scroll" tabIndex={0} role="group" aria-label={t('statistics.heatmapLabel')}>
-        <div className="heatmap" aria-hidden="true">
-          <div className="heatmap__weekdays">
-            <span />
-            {weekdays.map((label, i) => (
-              <span key={i}>{label}</span>
-            ))}
-          </div>
-          {weeks.map((week, i) => (
-            <div key={i} className="heatmap__week">
-              <span className="heatmap__month">{months[i]}</span>
-              {week.map((day, j) =>
-                day ? (
-                  <span
-                    key={day.date}
-                    className="heatmap__cell"
-                    data-date={day.date}
-                    data-level={levelOf(day.totalSeconds, max)}
-                    title={`${date(day.at, { dateStyle: 'medium' })}: ${formatDuration(day.totalSeconds, t)}`}
-                  />
-                ) : (
-                  <span key={`blank-${j}`} />
-                ),
-              )}
+          <div ref={scroller} className="heatmap__scroll" tabIndex={0} role="group" aria-label={t('statistics.heatmapLabel')}>
+            <div className="heatmap" aria-hidden="true">
+              <div className="heatmap__weekdays">
+                <span />
+                {weekdays.map((label, i) => (
+                  <span key={i}>{label}</span>
+                ))}
+              </div>
+              {weeks.map((week, i) => (
+                <div key={i} className="heatmap__week">
+                  <span className="heatmap__month">{months[i]}</span>
+                  {week.map((day, j) =>
+                    day ? (
+                      <span
+                        key={day.date}
+                        className="heatmap__cell"
+                        data-date={day.date}
+                        data-level={levelOf(day.totalSeconds, max)}
+                        title={`${date(day.at, { dateStyle: 'medium' })}: ${formatDuration(day.totalSeconds, t)}`}
+                      />
+                    ) : (
+                      <span key={`blank-${j}`} />
+                    ),
+                  )}
+                </div>
+              ))}
             </div>
-          ))}
-        </div>
-      </div>
+          </div>
 
-      <div className="flex items-center justify-end gap-1 mt-3 mb-2 text-xs text-zinc-500">
-        <span className="mr-1">{t('statistics.less')}</span>
-        {[0, 1, 2, 3, 4].map((level) => (
-          <span key={level} className="heatmap__cell" data-level={level} aria-hidden="true" />
-        ))}
-        <span className="ml-1">{t('statistics.more')}</span>
-      </div>
+          <div className="flex items-center justify-end gap-1 mt-3 mb-2 text-xs text-zinc-500">
+            <span className="mr-1">{t('statistics.less')}</span>
+            {[0, 1, 2, 3, 4].map((level) => (
+              <span key={level} className="heatmap__cell" data-level={level} aria-hidden="true" />
+            ))}
+            <span className="ml-1">{t('statistics.more')}</span>
+          </div>
 
-      <ChartData
-        title={title}
-        columns={[t('statistics.date'), t('statistics.total')]}
-        rows={days.map((day) => ({
-          key: day.date,
-          cells: [date(day.at, { dateStyle: 'medium' }), formatDuration(day.totalSeconds, t)],
-        }))}
-      />
+          <ChartData
+            title={title}
+            columns={[t('statistics.date'), t('statistics.total')]}
+            rows={days.map((day) => ({
+              key: day.date,
+              cells: [date(day.at, { dateStyle: 'medium' }), formatDuration(day.totalSeconds, t)],
+            }))}
+          />
+        </>
+      )}
     </section>
   );
 }

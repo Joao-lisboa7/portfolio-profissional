@@ -4,11 +4,15 @@ import { delay, http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 import { RouterProvider } from 'react-router';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { matchProject } from '@/components/wakatime/projectLinks';
 import { router } from '@/routes';
+import { aProject, PROJECTS_URL } from '@/test/projects';
+import type { Project } from '@/types/Project';
 import type { Statistics, StatisticsRange } from '@/types/Wakatime';
 
 const STATISTICS_URL = 'http://localhost:8080/api/wakatime';
-const server = setupServer();
+// The page also reads the portfolio projects, for the links; by default there are none.
+const server = setupServer(http.get(PROJECTS_URL, () => HttpResponse.json([])));
 
 // jsdom has no ResizeObserver. Do not stub it: without one Recharts keeps the chart's
 // initialDimension, while an inert stub makes it measure a 0x0 box and draw nothing.
@@ -288,7 +292,7 @@ describe('statistics page', () => {
       };
     });
     expect(donut()).not.toBeInTheDocument();
-    expect(screen.queryByText('AI-Assisted Engineering')).not.toBeInTheDocument();
+    expect(panel('AI-Assisted Engineering')).toHaveTextContent('No added lines in this period');
     expect(card('AI share of lines')).toHaveTextContent('Unavailable');
     expect(card('AI share of lines')).not.toHaveTextContent('%');
   });
@@ -418,5 +422,163 @@ describe('statistics page', () => {
       if (summaries.includes(document.activeElement as HTMLElement)) reached.add(document.activeElement!);
     }
     expect(reached.size).toBe(3);
+  });
+
+  const portfolio = (...projects: Project[]) =>
+    server.use(http.get(PROJECTS_URL, () => HttpResponse.json(projects)));
+  const linked = aProject({ id: 7, repoUrl: 'https://github.com/someone/Portfolio.git' });
+
+  it.each([
+    ['the repository name', { repoUrl: 'https://github.com/someone/portfolio' }, 'PortFolio'],
+    ['a repository URL with .git', { repoUrl: 'https://github.com/someone/portfolio.git' }, 'portfolio'],
+    ['a repository URL with a trailing slash', { repoUrl: 'https://github.com/someone/portfolio.git/' }, 'portfolio'],
+    ['the English title', {}, 'telemetry dashboard'],
+    ['the Portuguese title', {}, 'PAINEL DE TELEMETRIA'],
+  ])('DASH-24 matches a project by %s', (_, overrides, name) => {
+    expect(matchProject(name, [aProject({ id: 7, ...overrides })])).toBe(7);
+  });
+
+  it('DASH-24 matches only whole names', () => {
+    expect(matchProject('port', [linked])).toBeNull();
+    expect(matchProject('someone', [linked])).toBeNull();
+  });
+
+  it('DASH-24 links the public project in the list and in the focus card', async () => {
+    portfolio(linked);
+    await openWith();
+    for (const area of [panel('Projects & Deliveries'), card('Focus project')]) {
+      const link = await within(area).findByRole('link', { name: 'portfolio' });
+      expect(link).toHaveAttribute('href', '/projects#project-7');
+    }
+    expect(within(panel('Projects & Deliveries')).getAllByRole('link')).toHaveLength(1);
+  });
+
+  it('DASH-24 follows the link to the card and scrolls to it once', async () => {
+    const scrolledTo: string[] = [];
+    const original = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = function (this: Element) {
+      scrolledTo.push(this.id);
+    };
+    portfolio(linked, aProject({ id: 8, titleEn: 'Another' }));
+    await openWith();
+    await userEvent.click(await within(card('Focus project')).findByRole('link'));
+    await screen.findByRole('heading', { name: 'Another' });
+    expect(window.location.pathname).toBe('/projects');
+    expect(scrolledTo).toEqual(['project-7']);
+    // A re-render must not pull the visitor back to the card.
+    await userEvent.click(screen.getByRole('button', { name: 'POR' }));
+    expect(scrolledTo).toEqual(['project-7']);
+    Element.prototype.scrollIntoView = original;
+  });
+
+  it('DASH-24 keeps plain names when the portfolio projects cannot be read', async () => {
+    let asked = false;
+    server.use(
+      http.get(PROJECTS_URL, () => {
+        asked = true;
+        return new HttpResponse(null, { status: 500 });
+      }),
+    );
+    await openWith();
+    await expect.poll(() => asked).toBe(true);
+    await delay(30);
+    expect(card('Focus project')).toHaveTextContent('portfolio');
+    expect(panel('Projects & Deliveries')).toHaveTextContent('portfolio');
+    expect(within(document.querySelector('main')!).queryByRole('link')).not.toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  const itemsOf = (name: string) =>
+    within(panel(name))
+      .getAllByRole('listitem')
+      .map((item) => item.textContent);
+
+  it('DASH-25 lists frameworks with their days of use, in one environment card', async () => {
+    await openWith((answer) => {
+      answer.frameworks = [
+        { name: 'Spring', days: 12 },
+        { name: 'React', days: 1 },
+      ];
+    });
+    expect(itemsOf('Frameworks')).toEqual(['Spring12 days', 'React1 day']);
+    expect(panel('Environments')).toHaveTextContent('Editors');
+    expect(panel('Environments')).toHaveTextContent('IntelliJ IDEA');
+    expect(panel('Environments')).toHaveTextContent('Operating Systems');
+    expect(panel('Environments')).toHaveTextContent('Windows');
+
+    await userEvent.click(screen.getByRole('button', { name: 'POR' }));
+    expect(itemsOf('Frameworks')).toEqual(['Spring12 dias', 'React1 dia']);
+    expect(panel('Ambientes')).toHaveTextContent('Editores');
+  });
+
+  it('DASH-25 shows every language and project the API sends', async () => {
+    await openWith((answer) => {
+      answer.languages = Array.from({ length: 8 }, (_, i) => ({
+        name: i === 7 ? null : `Language ${i}`,
+        totalSeconds: 60,
+        percent: 12.5,
+        isOther: i === 7,
+      }));
+      answer.projects = Array.from({ length: 8 }, (_, i) => ({
+        name: `repo-${i}`,
+        totalSeconds: 60,
+        percent: 12.5,
+        isPrivate: false,
+      }));
+    });
+    expect(panel('Tech Stack').querySelectorAll('.language-bar-item')).toHaveLength(8);
+    expect(panel('Projects & Deliveries').querySelectorAll('.stat-list-row')).toHaveLength(8);
+  });
+
+  it.each([
+    ['is stale', { isStale: true }, ['Showing the last data received']],
+    ['is syncing', { isSyncing: true }, ['WakaTime is still processing']],
+    ['is stale and syncing', { isStale: true, isSyncing: true }, ['Showing the last data received', 'WakaTime is still processing']],
+    ['is current', {}, []],
+  ])('DASH-30 gives the matching notices when the response %s', async (_, flags, notices) => {
+    await openWith((answer) => Object.assign(answer, flags));
+    const shown = screen.queryAllByRole('status').map((notice) => notice.textContent);
+    expect(shown).toHaveLength(notices.length);
+    notices.forEach((notice, i) => expect(shown[i]).toContain(notice));
+  });
+
+  it('DASH-30 shows the update date in the footer, per language', async () => {
+    await openWith();
+    const time = document.querySelector('footer time')!;
+    expect(time).toHaveAttribute('dateTime', '2026-12-23T10:00:00Z');
+    expect(time.textContent).toMatch(/^Updated on Dec 23, 2026/);
+    await userEvent.click(screen.getByRole('button', { name: 'POR' }));
+    expect(time.textContent).toMatch(/^Atualizado em 23 de dez. de 2026/);
+  });
+
+  it('DASH-31 shows an empty message in place of every list and chart without data', async () => {
+    await openWith((answer) => {
+      answer.daily = [day('2026-12-01', 0)];
+      answer.ai = { hasAiData: false, aiAdditions: 0, humanAdditions: 0, aiSharePercent: null, aiActiveDays: 0, tools: [] };
+      answer.languages = [];
+      answer.projects = [];
+      answer.frameworks = [];
+      answer.environment = { editors: [], operatingSystems: [] };
+    });
+    const messages: [string, string][] = [
+      ['Consistency', 'No activity in this period.'],
+      ['Time per day', 'No time to chart in this period.'],
+      ['AI-Assisted Engineering', 'No added lines in this period'],
+      ['AI-Assisted Engineering', 'No AI tools in this period.'],
+      ['Tech Stack', 'No languages in this period.'],
+      ['Projects & Deliveries', 'No projects logged for this period.'],
+      ['Frameworks', 'No frameworks in this period.'],
+      ['Environments', 'No editors.'],
+      ['Environments', 'No OS.'],
+    ];
+    for (const [area, message] of messages) expect(panel(area)).toHaveTextContent(message);
+    expect(document.querySelector('.heatmap, .recharts-wrapper, table')).toBeNull();
+  });
+
+  it('DASH-31 says there is no AI tool when only human lines were added', async () => {
+    await openWith((answer) => {
+      answer.ai = { ...answer.ai, aiAdditions: 0, aiSharePercent: 0, tools: [] };
+    });
+    expect(panel('AI-Assisted Engineering')).toHaveTextContent('No AI tools in this period.');
   });
 });
