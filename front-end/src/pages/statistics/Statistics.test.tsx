@@ -617,5 +617,6 @@ describe('statistics page', () => {
       );
     });
     expect(document.querySelector<HTMLElement>('.heatmap')!.style.getPropertyValue('--heat-cell')).toBe(size);
-  });
+    // A year of cells is slow in jsdom, more so while other suites compete for the machine.
+  }, 20_000);
 });

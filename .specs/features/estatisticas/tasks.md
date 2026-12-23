@@ -38,18 +38,12 @@ Proof: browser captures/statistics-mobile.running.png
 
 ## Handoff
 
-**Pausado em 2026-12-23 a pedido do usuário** ("salve o ponto em que estamos continuo a implementação depois"). S1, S2 e S3 commitadas; próximo passo: S4 (DASH-13..16), depois S5 (back) e S6 a S10 (front).
+**2026-12-23:** S1 a S10 commitadas. Falta: check_proofs no HEAD final, Verifier e revisor de telas (check C1).
 
-**Para retomar:** abrir um agente-back novo (`general-purpose`, background) com spec, design, a slice, STATE `## Testing` e as regras: só `wakatime/**`, testes `@Test` (parametrizado não aparece no grep do gate) com `@DisplayName "DASH-.."`, sem API real, sem `.env`, sem git. Revisar o diff, rodar o Slice gate, mostrar ao usuário e parar antes do commit (R6).
+**Settled mid-build:** mínimo de 3 dias e tecnologias Java (spec Q14, Q15); azul na terceira série mantido ("Pode seguir")
 
-**Settled mid-build:** none
-
-**Pendências:**
-- DASH-02 só fecha com a S4 (heatmap e timeline saem vazios; sequências em 0; `isSyncing` fixo em false).
-- S5 também calcula os campos de `ai`; antes de fechá-la, pedir autorização para o GET real dos nomes de dependências e conferir se vem item sem nome (hoje isso derruba a busca inteira).
-- O usuário precisa pôr `WAKATIME_PUBLIC_PROJECTS` no `back-end/.env` real; sem isso nenhum nome de projeto aparece.
-- `/statistics` fica quebrada contra este back-end até a S6.
-- O front já tem `node_modules` (`npm ci`); o baseline `validate_tasks.py --execute` passou antes da S1.
-
-**Dispatched:** revisor a frio do design, returned (review.md); agente-back S1, S2 e S3, returned
-**Walked:** none
+**Dispatched:** revisor a frio do design, returned (review.md); agente-back S1 a S5 e agente-front S6 a S10, returned
+**Walked:** 2026-12-23, back-end com H2 (`spring-boot:test-run`) contra uma WakaTime falsa em `127.0.0.1:8999` (`--wakatime.api.base-url`, `--WAKATIME_PUBLIC_PROJECTS=portfolio-profissional`), front em `localhost:5173`, um projeto criado por POST; nenhum estado exige login.
+- BFF: 30 dias abriu com KPIs, heatmap, timeline diária, donut, linguagens, projetos, frameworks e ambientes; "todo o período" mostrou a timeline mensal; o projeto e a dependência privados não saíram na resposta; `range` inválido deu 400.
+- Dashboard: POR traduziu a tela; o nome do projeto levou a `/projects#project-1` com o card 28px abaixo da navbar; com o back-end parado, apareceu o erro com "tentar novamente", sem cards. Console sem erros antes disso.
+- A 360px e os avisos de desatualizado e sincronizando: conferidos na S10 com respostas simuladas no navegador.
