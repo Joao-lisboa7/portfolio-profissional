@@ -49,8 +49,8 @@ function statistics(range: StatisticsRange, project = 'portfolio'): Statistics {
       { name: null, totalSeconds: 9_000, percent: 20, isOther: true },
     ],
     projects: [
-      { name: project, totalSeconds: 36_000, percent: 80, isPrivate: false },
-      { name: null, totalSeconds: 9_000, percent: 20, isPrivate: true },
+      { name: project, totalSeconds: 36_000, percent: 80, isPrivate: false, isOther: false },
+      { name: null, totalSeconds: 9_000, percent: 20, isPrivate: true, isOther: false },
     ],
     frameworks: [],
     daily: [],
@@ -524,6 +524,7 @@ describe('statistics page', () => {
         totalSeconds: 60,
         percent: 12.5,
         isPrivate: false,
+        isOther: false,
       }));
     });
     expect(panel('Tech Stack').querySelectorAll('.language-bar-item')).toHaveLength(8);
@@ -619,4 +620,29 @@ describe('statistics page', () => {
     expect(document.querySelector<HTMLElement>('.heatmap')!.style.getPropertyValue('--heat-cell')).toBe(size);
     // A year of cells is slow in jsdom, more so while other suites compete for the machine.
   }, 20_000);
+
+  it('DASH-34 labels the projects that did not fit as other projects, without a link', async () => {
+    // Portfolio titles equal to both labels: neither summed item may turn into a link.
+    portfolio(aProject({ id: 7, titleEn: 'Other projects', titlePt: 'Outros projetos' }));
+    await openWith((answer) => {
+      answer.projects = [
+        { name: 'portfolio', totalSeconds: 600, percent: 60, isPrivate: false, isOther: false },
+        { name: null, totalSeconds: 300, percent: 30, isPrivate: false, isOther: true },
+        { name: null, totalSeconds: 100, percent: 10, isPrivate: true, isOther: false },
+      ];
+    });
+    const list = panel('Projects & Deliveries');
+    const rows = () => [...list.querySelectorAll('.stat-list-row')].map((row) => row.textContent);
+    expect(rows()).toEqual([
+      'portfolio10 min•60%',
+      'Other projects5 min•30%',
+      'Private projects1 min•10%',
+    ]);
+    await delay(30);
+    expect(within(list).queryByRole('link')).not.toBeInTheDocument();
+    expect(card('Focus project')).toHaveTextContent('portfolio');
+
+    await userEvent.click(screen.getByRole('button', { name: 'POR' }));
+    expect(rows()[1]).toBe('Outros projetos5 min•30%');
+  });
 });

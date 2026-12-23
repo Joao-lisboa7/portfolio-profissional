@@ -1,9 +1,9 @@
 # estatisticas proofs
 
-**HEAD**: 47b063c
+**HEAD**: 85b3611
 **Tree**: clean
 **Shell**: C:/Program Files/Git\bin\bash.exe -o pipefail
-**Result**: 35 pass, 2 fail
+**Result**: 36 pass, 1 fail
 
 | Check | Proof | Result |
 | --- | --- | --- |
@@ -42,7 +42,7 @@
 | DASH-32 | `run front` | pass |
 | DASH-33 | `run front` | pass |
 | Build | `(cd front-end && npm run build)` | pass |
-| Build | `(cd front-end && npx vitest run)` | **fail** - TestTimeoutError: Test timed out in 5000ms. |
+| Build | `(cd front-end && npx vitest run)` | pass |
 | Build | `(cd back-end && ./mvnw -q test -Dtest='!PortfolioProfissionalApplicationTests' -Dsurefire.failIfNoSpecifiedTes` | pass |
 
 ## Output

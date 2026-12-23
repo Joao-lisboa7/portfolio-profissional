@@ -1,6 +1,6 @@
 # Dashboard de Estatísticas Specification
 
-**Approved**: 2026-12-23 - user: "Sim"
+**Approved**: 2026-12-23 - user: "Item 'Outros projetos' (Recomendado)"
 
 **Status**: approved. Evolui `../statistics/spec.md` (STAT-01..18).
 
@@ -20,6 +20,7 @@ A página `/statistics` mostra números e listas, sem gráficos, e um recrutador
 | Melhor dia, dia da semana e "codando desde" | não marcados em Q5 |
 | Custos, tokens, sessões e modelos de IA; máquinas; branches | dado sensível ou fora do pedido |
 | Histórico gravado em banco, metas (`goals`) | não pedido |
+| Navbar do site a 360px (ícones de e-mail e usuário fora da tela) | pendência do orq-uxui, aceita em Q16 |
 | Instalar plugins de tracking em outros agentes | configuração da máquina, não do portfólio |
 
 ## Must never
@@ -32,6 +33,8 @@ A página `/statistics` mostra números e listas, sem gráficos, e um recrutador
 | N4 | número estimado, de exemplo ou parcial quando a fonte não entregou | DASH-06 |
 - Q14 tecnologias novas no bloco Frameworks, depois da comparação com nomes reais: "Java (Recomendado)" (Bean Validation, Mockito, Jackson) - criteria DASH-23
 - Q15 tecnologia com pouquíssimo uso: "Mínimo de 3 dias (Recomendado)" - criteria DASH-23
+- Q16 navbar cortada a 360px, apontada pelo revisor de telas: "Aceitar e anotar (Recomendado)" - Out of Scope
+- Q17 projetos autorizados que excedem a lista: "Item 'Outros projetos' (Recomendado)" - criteria DASH-34
 
 ## External behavior
 
@@ -135,6 +138,7 @@ A página `/statistics` mostra números e listas, sem gráficos, e um recrutador
 15. **DASH-31** IF a list or chart has no data THEN the page SHALL show an empty message in its place.
 16. **DASH-32** The page SHALL offer the values of each chart as text reachable by keyboard and screen reader.
 17. **DASH-33** WHILE the window is 360px wide the page SHALL stack blocks in one column, with only the heatmap scrolling horizontally.
+18. **DASH-34** IF the authorized projects do not fit the 8 items of the project list THEN the API SHALL sum the ones that do not fit into one item flagged `isOther` without a name, and the page SHALL label it "other projects" in PT and EN, so the list adds up to 100%.
 
 **Independent Test**: abrir `/statistics` contra o back-end ou mocks do contrato e trocar os três períodos.
 

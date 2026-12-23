@@ -41,7 +41,7 @@ final class StatisticsAggregator {
 
         List<StatisticsResponse.Project> projects = projects(sum(days, Day::projects), publicNames);
         StatisticsResponse.TopProject topProject = projects.stream()
-                .filter(p -> !p.isPrivate())
+                .filter(p -> !p.isPrivate() && !p.isOther())
                 .findFirst()
                 .map(p -> new StatisticsResponse.TopProject(p.name(), p.totalSeconds(), p.percent()))
                 .orElse(null);
@@ -214,25 +214,37 @@ final class StatisticsAggregator {
         return result;
     }
 
+    /**
+     * No máximo {@value #MAX_PROJECTS} itens: os autorizados por tempo, depois a soma dos que não cabem
+     * (isOther) e a soma dos não autorizados (isPrivate).
+     */
     private static List<StatisticsResponse.Project> projects(List<Map.Entry<String, Double>> entries,
                                                              Set<String> publicNames) {
-        double total = total(entries);
+        List<Map.Entry<String, Double>> visible = new ArrayList<>();
         double hidden = 0;
-        List<StatisticsResponse.Project> result = new ArrayList<>();
         for (Map.Entry<String, Double> e : entries) {
             if (publicNames.contains(e.getKey().toLowerCase(Locale.ROOT))) {
-                result.add(new StatisticsResponse.Project(
-                        e.getKey(), Math.round(e.getValue()), e.getValue() * 100 / total, false));
+                visible.add(e);
             } else {
                 hidden += e.getValue();
             }
         }
         int room = hidden > 0 ? MAX_PROJECTS - 1 : MAX_PROJECTS;
-        if (result.size() > room) {
-            result.subList(room, result.size()).clear();
+        int named = visible.size() > room ? room - 1 : visible.size();
+        double other = total(visible.subList(named, visible.size()));
+
+        double total = total(entries);
+        Rounder seconds = new Rounder();
+        List<StatisticsResponse.Project> result = new ArrayList<>();
+        for (Map.Entry<String, Double> e : visible.subList(0, named)) {
+            result.add(new StatisticsResponse.Project(
+                    e.getKey(), seconds.next(e.getValue()), e.getValue() * 100 / total, false, false));
+        }
+        if (other > 0) {
+            result.add(new StatisticsResponse.Project(null, seconds.next(other), other * 100 / total, false, true));
         }
         if (hidden > 0) {
-            result.add(new StatisticsResponse.Project(null, Math.round(hidden), hidden * 100 / total, true));
+            result.add(new StatisticsResponse.Project(null, seconds.next(hidden), hidden * 100 / total, true, false));
         }
         return result;
     }

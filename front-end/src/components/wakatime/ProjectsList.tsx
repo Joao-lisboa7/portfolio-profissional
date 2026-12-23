@@ -26,12 +26,18 @@ export function ProjectsList({ items, projects }: ProjectsListProps) {
       {items.length === 0 && <EmptyMessage>{t('statistics.noProjects')}</EmptyMessage>}
 
       {items.map((item) => (
-        <div key={item.isPrivate ? 'private' : `public-${item.name}`} className="stat-list-row">
+        // The prefixes keep a project literally named "private" or "other" apart.
+        <div
+          key={item.isPrivate ? 'private' : item.isOther ? 'other' : `public-${item.name}`}
+          className="stat-list-row"
+        >
           <span className="stat-list-row__name flex items-center gap-2 font-mono text-sm text-zinc-300">
             {item.isPrivate && <Lock size={12} className="shrink-0" aria-hidden="true" />}
             <span className="min-w-0">
               {item.isPrivate ? (
                 t('statistics.privateProjects')
+              ) : item.isOther ? (
+                t('statistics.otherProjects')
               ) : (
                 <ProjectName name={item.name ?? ''} projects={projects} />
               )}

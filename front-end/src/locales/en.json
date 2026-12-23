@@ -163,7 +163,8 @@
     "noTimeline": "No time to chart in this period.",
     "noLanguages": "No languages in this period.",
     "noFrameworks": "No frameworks in this period.",
-    "noAiTools": "No AI tools in this period."
+    "noAiTools": "No AI tools in this period.",
+    "otherProjects": "Other projects"
   },
   "experienceCard": {
     "closeExperience": "Close experience",

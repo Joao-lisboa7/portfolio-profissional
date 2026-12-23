@@ -33,7 +33,8 @@ public record StatisticsResponse(
     public record Language(String name, long totalSeconds, double percent, boolean isOther) {
     }
 
-    public record Project(String name, long totalSeconds, double percent, boolean isPrivate) {
+    public record Project(String name, long totalSeconds, double percent, boolean isPrivate,
+                          boolean isOther) {
     }
 
     public record Framework(String name, int days) {

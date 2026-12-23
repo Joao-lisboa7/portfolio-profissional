@@ -191,8 +191,70 @@ class WakatimeApiTest {
 
         api("waka_test", "p1,p2,p3,p4,p5,p6,p7,p8,p9").perform(get("/api/wakatime"))
                 .andExpect(jsonPath("$.projects.length()").value(8))
-                .andExpect(jsonPath("$.projects[6].name").value("p7"))
+                .andExpect(jsonPath("$.projects[5].name").value("p6"))
+                .andExpect(jsonPath("$.projects[6].isOther").value(true))
                 .andExpect(jsonPath("$.projects[7].isPrivate").value(true));
+    }
+
+    @Test
+    @DisplayName("DASH-34 sem privado, os autorizados que não cabem somam no item isOther, o 8º")
+    void sumsOverflowWithoutPrivate() throws Exception {
+        wakatime.days.put(TODAY, day(0, list("projects", "p1", 10, "p2", 9, "p3", 8, "p4", 7, "p5", 6,
+                "p6", 5, "p7", 4, "p8", 3, "p9", 2)));
+
+        api("waka_test", "p1,p2,p3,p4,p5,p6,p7,p8,p9").perform(get("/api/wakatime"))
+                .andExpect(jsonPath("$.projects.length()").value(8))
+                .andExpect(jsonPath("$.projects[6].name").value("p7"))
+                .andExpect(jsonPath("$.projects[6].isOther").value(false))
+                .andExpect(jsonPath("$.projects[7].name").value(nullValue()))
+                .andExpect(jsonPath("$.projects[7].isOther").value(true))
+                .andExpect(jsonPath("$.projects[7].isPrivate").value(false))
+                .andExpect(jsonPath("$.projects[7].totalSeconds").value(5))
+                .andExpect(jsonPath("$.projects[7].percent").value(5 * 100.0 / 54))
+                .andExpect(jsonPath("$.overview.topProject.name").value("p1"));
+    }
+
+    @Test
+    @DisplayName("DASH-34 com privado, isOther vem antes dele e segundos e percentuais fecham com o total")
+    void sumsOverflowBeforePrivate() throws Exception {
+        wakatime.days.put(TODAY, day(0, list("projects", "p1", 10.4, "p2", 9.4, "p3", 8.4, "p4", 7.4,
+                "p5", 6.4, "p6", 5.4, "p7", 4.4, "p8", 3.4, "secret", 100.4)));
+
+        var projects = service("waka_test", "p1,p2,p3,p4,p5,p6,p7,p8").statistics(Range.LAST_30_DAYS).projects();
+
+        assertEquals(8, projects.size());
+        assertTrue(projects.get(6).isOther() && !projects.get(6).isPrivate() && projects.get(6).name() == null);
+        assertTrue(projects.get(7).isPrivate() && !projects.get(7).isOther());
+        // p7 e p8 somam 7,8 s
+        assertEquals(8, projects.get(6).totalSeconds(), 1);
+        assertEquals(156, projects.stream().mapToLong(StatisticsResponse.Project::totalSeconds).sum());
+        assertEquals(100.0, projects.stream().mapToDouble(StatisticsResponse.Project::percent).sum(), 1e-9);
+    }
+
+    @Test
+    @DisplayName("DASH-34 quando os 8 itens cabem não há item isOther, com e sem privado")
+    void noOverflowItemWhenEverythingFits() throws Exception {
+        wakatime.days.put(TODAY, day(0, list("projects", "p1", 10, "p2", 9, "p3", 8, "p4", 7, "p5", 6,
+                "p6", 5, "p7", 4, "p8", 3)));
+
+        for (String allowed : List.of("p1,p2,p3,p4,p5,p6,p7,p8", "p1,p2,p3,p4,p5,p6,p7")) {
+            var projects = service("waka_test", allowed).statistics(Range.LAST_30_DAYS).projects();
+            assertEquals(8, projects.size(), allowed);
+            assertTrue(projects.stream().noneMatch(StatisticsResponse.Project::isOther), allowed);
+        }
+    }
+
+    @Test
+    @DisplayName("DASH-34 o topProject é um projeto autorizado mesmo quando o item isOther é maior que ele")
+    void topProjectIsNeverTheOtherItem() throws Exception {
+        wakatime.days.put(TODAY, day(0, list("projects", "p1", 10, "p2", 10, "p3", 10, "p4", 10, "p5", 10,
+                "p6", 10, "p7", 10, "p8", 10, "p9", 10, "p10", 10)));
+
+        api("waka_test", "p1,p2,p3,p4,p5,p6,p7,p8,p9,p10").perform(get("/api/wakatime"))
+                .andExpect(jsonPath("$.projects[7].isOther").value(true))
+                .andExpect(jsonPath("$.projects[7].totalSeconds").value(30))
+                .andExpect(jsonPath("$.overview.topProject.name").value("p1"))
+                .andExpect(content().string(containsString("\"isOther\":true")));
     }
 
     @Test

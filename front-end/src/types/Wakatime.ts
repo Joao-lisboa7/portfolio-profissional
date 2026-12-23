@@ -35,7 +35,8 @@ export interface Statistics {
     tools: { name: string; aiAdditions: number; percent: number }[];
   };
   languages: (Slice & { name: string | null; isOther: boolean })[];
-  projects: (Slice & { name: string | null; isPrivate: boolean })[];
+  /** name is null on the private item and on the one that sums what does not fit. */
+  projects: (Slice & { name: string | null; isPrivate: boolean; isOther: boolean })[];
   frameworks: { name: string; days: number }[];
   /** Heatmap window. */
   daily: ({ date: string } & Bucket)[];

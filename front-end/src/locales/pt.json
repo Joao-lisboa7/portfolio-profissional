@@ -163,7 +163,8 @@
     "noTimeline": "Sem tempo para exibir no gráfico neste período.",
     "noLanguages": "Nenhuma linguagem no período.",
     "noFrameworks": "Nenhum framework no período.",
-    "noAiTools": "Nenhuma ferramenta de IA no período."
+    "noAiTools": "Nenhuma ferramenta de IA no período.",
+    "otherProjects": "Outros projetos"
   },
   "experienceCard": {
     "closeExperience": "Fechar experiência",

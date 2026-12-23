@@ -34,7 +34,7 @@ interface Statistics {
   ai: { hasAiData: boolean; aiAdditions: number; humanAdditions: number; aiSharePercent: number | null
         aiActiveDays: number; tools: { name: string; aiAdditions: number; percent: number }[] }
   languages: (Slice & { name: string | null; isOther: boolean })[]
-  projects: (Slice & { name: string | null; isPrivate: boolean })[]
+  projects: (Slice & { name: string | null; isPrivate: boolean; isOther: boolean })[]
   frameworks: { name: string; days: number }[]
   daily: ({ date: string } & Bucket)[]      // janela do heatmap
   monthly: ({ month: string } & Bucket)[]   // vazio em last_30_days
@@ -65,7 +65,7 @@ A API não envia textos de duração nem rótulos: o front formata segundos com 
   - Linhas de IA e humanas: soma sobre os editores de cada dia (mesma base de `ai.tools`). Dia com IA: essa soma de linhas de IA acima de 0, ou tempo "AI Coding" acima de 0 (regra da spec legada 02).
   - Percentuais sobre a soma da própria lista. `ai.tools`: percentual sobre as linhas de IA dos editores listados.
   - Linguagens: as 7 maiores; o resto e a linguagem chamada `Other` vão para o item `isOther`.
-  - Projetos: públicos por tempo; o item privado (`name` null) entra se tiver tempo; no máximo 8 itens no total.
+  - Projetos: públicos por tempo; o item privado (`name` null) entra se tiver tempo; no máximo 8 itens no total; os públicos que não cabem somam num item `isOther` (`name` null) antes do privado (DASH-34).
   - `daily`: a janela inteira em 30 dias e 1 ano; os últimos 365 dias em tudo. KPIs, sequências e `monthly` usam todos os dias do período.
 - **`service/FrameworkCatalog`**: mapa fixo tecnologia → padrões. Um padrão casa quando o nome, em minúsculas, é igual a ele ou começa por ele seguido de `.` ou `/`. Pacotes com hífen entram por nome exato, então `next-themes` não conta como Next.js nem `react-icons` como React. Conta dias distintos por tecnologia. Só entra tecnologia com 3 dias ou mais. A WakaTime entrega imports Java sem `org.`. Catálogo: Spring (`springframework`, `org.springframework`), JPA/Hibernate (`jakarta.persistence`, `hibernate`, `org.hibernate`), JUnit (`junit`, `org.junit`), Bean Validation (`jakarta.validation`), Mockito (`mockito`, `org.mockito`), Jackson (`fasterxml.jackson`, `com.fasterxml.jackson`, `tools.jackson`), React (`react`, `react-dom`), React Router (`react-router`, `react-router-dom`), Tailwind CSS (`tailwindcss`, `@tailwindcss`), Vite (`vite`, `@vitejs/plugin-react`), Vitest (`vitest`), shadcn/Radix (`radix-ui`, `@radix-ui`), i18next (`i18next`, `react-i18next`), Pandas (`pandas`), NumPy (`numpy`), FastAPI (`fastapi`), Flask (`flask`), Django (`django`), Express (`express`), Next.js (`next`), Angular (`@angular`), Vue (`vue`).
 - **`service/WakatimeService`** (reescrito): cache por `Range` com `Clock` injetado; TTL 180/720 min; um lock por `Range` com nova checagem dentro dele (DASH-05); após falha, 60 s sem nova chamada àquele período (serve o snapshot com `isStale`, ou 502); sem chave, mesmo caminho de falha. "Hoje" é a data no fuso da conta. Janelas: 30 = hoje−29..hoje; ano = hoje−364..hoje; tudo = `start_date`..hoje em blocos de 365.
