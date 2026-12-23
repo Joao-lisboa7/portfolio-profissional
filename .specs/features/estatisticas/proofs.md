@@ -1,13 +1,13 @@
 # estatisticas proofs
 
-**HEAD**: 85b3611
+**HEAD**: 0d930a2
 **Tree**: clean
 **Shell**: C:/Program Files/Git\bin\bash.exe -o pipefail
-**Result**: 36 pass, 1 fail
+**Result**: 38 pass, 0 fail
 
 | Check | Proof | Result |
 | --- | --- | --- |
-| C1 | `browser captures/statistics-mobile.running.png` | **not judged** (screens.md) |
+| C1 | `browser captures/statistics-mobile.running.png` | pass |
 | DASH-01 | `run back` | pass |
 | DASH-02 | `run back` | pass |
 | DASH-03 | `run back` | pass |
@@ -41,6 +41,7 @@
 | DASH-31 | `run front` | pass |
 | DASH-32 | `run front` | pass |
 | DASH-33 | `run front` | pass |
+| DASH-34 | `run back` | pass |
 | Build | `(cd front-end && npm run build)` | pass |
 | Build | `(cd front-end && npx vitest run)` | pass |
 | Build | `(cd back-end && ./mvnw -q test -Dtest='!PortfolioProfissionalApplicationTests' -Dsurefire.failIfNoSpecifiedTes` | pass |
@@ -50,11 +51,11 @@
 `Run back` - exit 0
 
 ```
-testcase name="DASH-23 Bean Validation, Mockito e Jackson são reconhecidos
-testcase name="DASH-11 a chave não aparece em corpo, header nem log, em sucesso e em falha
 testcase name="DASH-06 uma janela que falha não deixa as outras virarem total parcial
 testcase name="DASH-23 o catálogo reconhece cada tecnologia prevista no design
+testcase name="DASH-34 com privado, isOther vem antes dele e segundos e percentuais fecham com o total
 testcase name="DASH-15 last_30_days não traz pontos mensais
+testcase name="DASH-34 quando os 8 itens cabem não há item isOther, com e sem privado
 testcase name="DASH-01 o contrato novo traz todos os campos, sem textos de duração nem rótulos
 testcase name="DASH-23 imports Java sem org., react-router-dom e @vitejs/plugin-react são reconhecidos
 testcase name="DASH-07 depois de uma falha, 60 s sem nova chamada; depois busca de novo e deixa de ser stale

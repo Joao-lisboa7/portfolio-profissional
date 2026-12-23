@@ -9,7 +9,7 @@ O que falta para o portfólio ficar completo: cinco entregas, cada uma com um or
 | 1 | Melhoria de UX/UI | `orq-uxui` | `.specs/features/uxui/` | `feat-uxui` | 1 | — |
 | 2 | Frontend de projetos (entregue em 2026-12-22, aguardando merge) | `orq-projetos` | `.specs/features/projetos/` | `feat-projetos` | 2 | slice de base do uxui na `main` |
 | 3 | Página de contatos | `orq-contatos` | `.specs/features/contatos/` | `feat-contatos` | 2 | slice de base do uxui na `main` |
-| 4 | Apresentação dos dados em Estatísticas | `orq-estatisticas` | `.specs/features/estatisticas/` | `feat-estatisticas` | 2 | slice de base do uxui na `main` |
+| 4 | Apresentação dos dados em Estatísticas (entregue em 2026-12-23, aguardando merge) | `orq-estatisticas` | `.specs/features/estatisticas/` | `feat-estatisticas` | 2 | slice de base do uxui na `main` |
 | 5 | Registro/Login | `orq-auth` | `.specs/features/auth/` | `feat-auth` | 3 | modelo de projetos do `orq-projetos` na `main` |
 
 As ondas são uma recomendação. Na onda 1, o `orq-uxui` entrega primeiro a slice de base (tokens, componentes compartilhados e `apiClient` com `VITE_API_URL`) e você faz o merge. Na onda 2, as três páginas rodam em paralelo enquanto o uxui segue polindo Home, About e Experiences. Na onda 3 entra o auth, que protege a escrita do modelo de projetos já evoluído.

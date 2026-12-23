@@ -2,7 +2,7 @@
 
 **Approved**: 2026-12-23 - user: "Item 'Outros projetos' (Recomendado)"
 
-**Status**: approved. Evolui `../statistics/spec.md` (STAT-01..18).
+**Status**: implemented (2026-12-23, 0d930a2). Evolui `../statistics/spec.md` (STAT-01..18).
 
 ## Problem Statement
 
@@ -10,8 +10,8 @@ A página `/statistics` mostra números e listas, sem gráficos, e um recrutador
 
 ## Goals
 
-- [ ] Um dashboard com KPIs no topo e gráficos de consistência, timeline, IA e stack.
-- [ ] Todo número exibido vem de dado entregue pela WakaTime, e os blocos de tempo fecham entre si.
+- [x] Um dashboard com KPIs no topo e gráficos de consistência, timeline, IA e stack.
+- [x] Todo número exibido vem de dado entregue pela WakaTime, e os blocos de tempo fecham entre si.
 
 ## Out of Scope
 
@@ -141,6 +141,20 @@ A página `/statistics` mostra números e listas, sem gráficos, e um recrutador
 18. **DASH-34** IF the authorized projects do not fit the 8 items of the project list THEN the API SHALL sum the ones that do not fit into one item flagged `isOther` without a name, and the page SHALL label it "other projects" in PT and EN, so the list adds up to 100%.
 
 **Independent Test**: abrir `/statistics` contra o back-end ou mocks do contrato e trocar os três períodos.
+
+## Known gaps
+
+| Gap | Owner |
+| --- | --- |
+| A API não envia `Cache-Control` | estatisticas |
+| Um snapshot obtido com a WakaTime ainda processando fica em cache por 3 h ou 12 h, e o aviso de sincronização dura junto | estatisticas |
+| O KPI de projeto foco mostra o maior projeto autorizado, mesmo que o tempo privado seja maior | estatisticas |
+| A URL da API está fixa em `http://localhost:8080` | orq-uxui (`apiClient` com `VITE_API_URL`) |
+| Navbar do site a 360px corta os ícones de e-mail e usuário (Q16) | orq-uxui |
+| Nomes longos de projeto quebram no meio da palavra em telas estreitas | estatisticas |
+| O heatmap de 30 dias fica alinhado à esquerda no desktop | estatisticas |
+| A biblioteca de gráficos levou o bundle de ~332 para ~469 kB (gzip); `/statistics` não é carregada sob demanda | estatisticas |
+| Sem `WAKATIME_PUBLIC_PROJECTS` no `back-end/.env`, nenhum nome de projeto aparece | usuário (configuração) |
 
 ## Sources
 

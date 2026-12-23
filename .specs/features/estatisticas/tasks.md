@@ -41,7 +41,7 @@ Proof: browser captures/statistics-mobile.running.png
 
 ## Handoff
 
-**2026-12-23:** S1 a S10 commitadas. Falta: check_proofs no HEAD final, Verifier e revisor de telas (check C1).
+**2026-12-23:** entrega concluída em 0d930a2. `check_proofs.py` 38/38 e `validate_verification.py` sem erros. O merge é do usuário.
 
 **Settled mid-build:** mínimo de 3 dias e tecnologias Java (spec Q14, Q15); azul na terceira série mantido ("Pode seguir")
 
